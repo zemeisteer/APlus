@@ -1,4 +1,5 @@
 import { resolveLocale } from "@/lib/locale";
+import { requireAdminRole } from "@/lib/staff";
 import { getSettings } from "@/lib/settings";
 import { LOCALES, type LText } from "@/lib/i18n";
 import { saveSettings } from "@/actions/admin";
@@ -6,6 +7,7 @@ import { SavedNote } from "@/components/admin/controls";
 
 export default async function Settings({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ saved?: string }> }) {
   const { locale, t } = await resolveLocale(params);
+  await requireAdminRole(locale);
   const s = await getSettings();
   const addr = s.address as LText;
   const ann = s.announce as LText;

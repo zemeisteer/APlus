@@ -24,6 +24,8 @@ model Admin {
   passwordHash String
   role         StaffRole @default(ADMIN)
   active       Boolean   @default(true)
+  /// Set when the account gets a temporary password; asked to change it at sign-in.
+  mustChangePassword Boolean @default(false)
   createdAt    DateTime  @default(now())
   lastLoginAt  DateTime?
 

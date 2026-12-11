@@ -2,11 +2,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { resolveLocale } from "@/lib/locale";
+import { requireAdminRole } from "@/lib/staff";
 import { dayNames, LOCALES, type LText } from "@/lib/i18n";
 import { saveCourse } from "@/actions/admin";
 
 export default async function CourseEdit({ params, searchParams }: { params: Promise<{ locale: string; id: string }>; searchParams: Promise<{ err?: string }> }) {
   const { locale, t } = await resolveLocale(params);
+  await requireAdminRole(locale);
   const { id } = await params;
   const found = id === "new" ? null : await db.course.findUnique({ where: { id } });
   if (id !== "new" && !found) notFound();

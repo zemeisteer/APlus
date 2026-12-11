@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { requireAdmin } from "@/lib/auth";
 import { resolveLocale } from "@/lib/locale";
 import { L } from "@/lib/i18n";
 import { IMPORT_COLUMNS } from "@/lib/question-import";
@@ -6,7 +7,9 @@ import { ImportForm } from "@/components/admin/ImportForm";
 
 export default async function ImportPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale, t } = await resolveLocale(params);
-  const tests = await db.test.findMany({ where: { useAllQuestions: false }, orderBy: { sortOrder: "asc" } });
+  const me = await requireAdmin(locale);
+  // Only administrators edit test contents.
+  const tests = me.role === "ADMIN" ? await db.test.findMany({ where: { useAllQuestions: false }, orderBy: { sortOrder: "asc" } }) : [];
   return (
     <>
       <div className="ahead">

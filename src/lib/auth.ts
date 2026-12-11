@@ -66,7 +66,9 @@ export const getStudent = cache(async () => {
 
 export const getAdmin = cache(async () => {
   const id = await sessionUserId("ADMIN");
-  return id ? db.admin.findUnique({ where: { id } }) : null;
+  if (!id) return null;
+  const a = await db.admin.findUnique({ where: { id } });
+  return a?.active ? a : null;
 });
 
 export async function requireStudent(locale: Locale) {

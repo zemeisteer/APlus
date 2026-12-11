@@ -142,10 +142,21 @@ async function seedDemo() {
   const today = dayKey();
   const hash = await bcrypt.hash("demo1234", 10);
   const tests = Object.fromEntries((await db.test.findMany()).map((t) => [t.slug, t]));
+  // A demo teacher (password demo-teacher-1) with one of the two demo groups.
+  const teacher = await db.admin.upsert({
+    where: { email: "teacher@example.com" },
+    create: { email: "teacher@example.com", name: "Demo Teacher", role: "TEACHER", passwordHash: await bcrypt.hash("demo-teacher-1", 10) },
+    update: {},
+  });
+  const courseList = await db.course.findMany({ orderBy: { sortOrder: "asc" } });
+  const groups = [
+    await db.group.create({ data: { name: "SAT-A1", schedule: "Du/Cho/Ju 17:00", courseId: courseList[1]?.id, teacherId: teacher.id } }),
+    await db.group.create({ data: { name: "PRE-B2", schedule: "Se/Pa/Sha 15:00", courseId: courseList[0]?.id } }),
+  ];
   for (let i = 0; i < PROF.length; i++) {
     const p = PROF[i];
     const s = await db.student.create({
-      data: { name: p.name, phone: p.phone, passwordHash: hash, targetScore: p.target, createdAt: new Date(Date.now() - p.join * DAY_MS) },
+      data: { name: p.name, phone: p.phone, passwordHash: hash, targetScore: p.target, groupId: i < 4 ? groups[0].id : i < 7 ? groups[1].id : null, createdAt: new Date(Date.now() - p.join * DAY_MS) },
     });
     const r = rng(4242 + i * 97);
     const days: { studentId: string; day: Date; questions: number; correct: number; rwCount: number; rwCorrect: number; mathCount: number; mathCorrect: number; seconds: number }[] = [];

@@ -1,13 +1,18 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
+import { requireAdmin } from "@/lib/auth";
 import { resolveLocale } from "@/lib/locale";
 import { fdate, L } from "@/lib/i18n";
 import { studentRows } from "@/lib/admin-stats";
 import { Bars } from "@/components/cards";
 import { AppChip, SttChip, agoText } from "./StatusChip";
 
-export default async function Overview({ params }: { params: Promise<{ locale: string }> }) {
+export default async function Overview({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ pw?: string }> }) {
   const { locale, t } = await resolveLocale(params);
+  const me = await requireAdmin(locale);
+  if (me.role !== "ADMIN") redirect(`/${locale}/admin/activity`);
+  const pwChanged = (await searchParams).pw === "1";
   const [apps, newCount, appCount, stuCount, attempts, byCourse, courses, rows] = await Promise.all([
     db.application.findMany({ orderBy: { createdAt: "desc" }, take: 5, include: { course: true } }),
     db.application.count({ where: { status: "NEW" } }),
@@ -32,6 +37,7 @@ export default async function Overview({ params }: { params: Promise<{ locale: s
   return (
     <>
       <div className="ahead"><h2>{t("ad_over")}</h2></div>
+      {pwChanged && <div className="note ok">{t("pw_changed")}</div>}
       <div className="kpis">
         <div className="kpi hot"><b>{newCount}</b><span>{t("kpi_new")}</span></div>
         <div className="kpi"><b>{appCount}</b><span>{t("kpi_apps")}</span></div>

@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { resolveLocale } from "@/lib/locale";
+import { requireAdminRole } from "@/lib/staff";
 import { L, money, schedule } from "@/lib/i18n";
 import { ArmButton, SavedNote, Toggle } from "@/components/admin/controls";
 import { deleteCourse, setCourseActive } from "@/actions/admin";
 
 export default async function Courses({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ saved?: string }> }) {
   const { locale, t } = await resolveLocale(params);
+  await requireAdminRole(locale);
   const courses = await db.course.findMany({ orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], include: { _count: { select: { applications: true } } } });
   return (
     <>

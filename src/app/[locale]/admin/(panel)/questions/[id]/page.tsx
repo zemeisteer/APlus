@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
+import { requireAdmin } from "@/lib/auth";
 import { resolveLocale } from "@/lib/locale";
 import { L } from "@/lib/i18n";
 import { QuestionForm } from "@/components/admin/QuestionForm";
@@ -9,7 +10,9 @@ export default async function QuestionEdit({ params }: { params: Promise<{ local
   const { id } = await params;
   const q = id === "new" ? null : await db.question.findUnique({ where: { id } });
   if (id !== "new" && !q) notFound();
-  const tests = await db.test.findMany({ where: { useAllQuestions: false }, orderBy: { sortOrder: "asc" } });
+  const me = await requireAdmin(locale);
+  // Only administrators edit test contents.
+  const tests = me.role === "ADMIN" ? await db.test.findMany({ where: { useAllQuestions: false }, orderBy: { sortOrder: "asc" } }) : [];
   return (
     <>
       <div className="ahead"><h2>{q ? t("edit_q") : t("add_q")}</h2></div>

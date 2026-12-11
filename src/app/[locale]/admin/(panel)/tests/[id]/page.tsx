@@ -2,11 +2,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { resolveLocale } from "@/lib/locale";
+import { requireAdminRole } from "@/lib/staff";
 import { LOCALES, type LText } from "@/lib/i18n";
 import { saveTest } from "@/actions/admin";
 
 export default async function TestEdit({ params }: { params: Promise<{ locale: string; id: string }> }) {
   const { locale, t } = await resolveLocale(params);
+  await requireAdminRole(locale);
   const { id } = await params;
   const test = await db.test.findUnique({ where: { id }, include: { questions: true } });
   if (!test) notFound();

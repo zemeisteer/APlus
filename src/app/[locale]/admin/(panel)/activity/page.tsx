@@ -1,5 +1,9 @@
 import Link from "next/link";
+import { db } from "@/lib/db";
+import { requireAdmin } from "@/lib/auth";
 import { resolveLocale } from "@/lib/locale";
+import { AutoSelect } from "@/components/admin/AutoSelect";
+import { scopeGroupIds } from "@/lib/staff";
 import { formatPhone } from "@/lib/phone";
 import { matchesQuery, studentRows } from "@/lib/admin-stats";
 import { loadCenterMap } from "@/lib/activity-db";
@@ -8,12 +12,18 @@ import { SttChip, agoText } from "../StatusChip";
 
 const FILTERS = ["all", "active", "slip", "off"] as const;
 
-export default async function Activity({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ f?: string; q?: string }> }) {
+export default async function Activity({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ f?: string; q?: string; g?: string }> }) {
   const { locale, t } = await resolveLocale(params);
   const sp = await searchParams;
   const f = (FILTERS as readonly string[]).includes(sp.f ?? "") ? sp.f! : "all";
   const q = (sp.q ?? "").trim().toLowerCase();
-  const [rows, center] = await Promise.all([studentRows(), loadCenterMap(300)]);
+  const me = await requireAdmin(locale);
+  const scope = await scopeGroupIds(me);
+  const groups = await db.group.findMany({ where: scope === null ? {} : { id: { in: scope } }, orderBy: { name: "asc" }, select: { id: true, name: true } });
+  const g = groups.some((x) => x.id === sp.g) ? sp.g! : sp.g === "none" && scope === null ? "none" : "";
+  const all = await studentRows(scope);
+  const rows = g === "" ? all : all.filter((r) => (g === "none" ? !r.groupId : r.groupId === g));
+  const center = await loadCenterMap(300, scope === null && g === "" ? null : rows.map((r) => r.id));
   const kToday = rows.filter((r) => r.ago === 0).length;
   const kWeek = rows.filter((r) => r.ago !== null && r.ago <= 6).length;
   const kRisk = rows.filter((r) => r.status !== "active").length;
@@ -21,10 +31,11 @@ export default async function Activity({ params, searchParams }: { params: Promi
   const list = rows
     .filter((r) => (f === "all" || r.status === f) && matchesQuery(q, r.name, r.phone))
     .sort((a, b) => (a.ago ?? 999) - (b.ago ?? 999));
-  const href = (ff: string) => `/${locale}/admin/activity?f=${ff}${q ? `&q=${encodeURIComponent(q)}` : ""}`;
+  const href = (ff: string) => `/${locale}/admin/activity?f=${ff}${g ? `&g=${g}` : ""}${q ? `&q=${encodeURIComponent(q)}` : ""}`;
   return (
     <>
       <div className="ahead"><h2>{t("ad_act")}</h2></div>
+      {scope !== null && scope.length === 0 && <div className="note">{t("grp_mine_none")}</div>}
       <div className="kpis">
         <div className="kpi"><b>{kToday}</b><span>{t("act_today")}</span></div>
         <div className="kpi"><b>{kWeek}</b><span>{t("act_week")}</span></div>
@@ -33,7 +44,7 @@ export default async function Activity({ params, searchParams }: { params: Promi
       </div>
       <section className="panel" style={{ marginBottom: 22 }}>
         <div className="ahead" style={{ marginBottom: 10 }}>
-          <h3 style={{ margin: 0 }}>{t("act_class")}</h3>
+          <h3 style={{ margin: 0 }}>{scope === null && g === "" ? t("act_class") : t("act_class_grp")}</h3>
           <span className="muted" style={{ fontSize: 13 }}>{t("act_hint")}</span>
         </div>
         <Heatmap map={center} weeks={40} locale={locale} />
@@ -45,6 +56,13 @@ export default async function Activity({ params, searchParams }: { params: Promi
         ))}
         <form style={{ marginLeft: "auto" }} className="row">
           <input type="hidden" name="f" value={f} />
+          {groups.length > 0 && (
+            <AutoSelect name="g" defaultValue={g} aria-label={t("ad_groups")}>
+              <option value="">{t("grp_all")}</option>
+              {groups.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+              {scope === null && <option value="none">{t("grp_none")}</option>}
+            </AutoSelect>
+          )}
           <input type="search" name="q" placeholder={t("search")} defaultValue={sp.q ?? ""} aria-label={t("search")} />
         </form>
       </div>
@@ -59,7 +77,7 @@ export default async function Activity({ params, searchParams }: { params: Promi
           <tbody>
             {list.map((r) => (
               <tr key={r.id}>
-                <td><b>{r.name}</b><div className="muted mono" style={{ fontSize: 12 }}>{formatPhone(r.phone)}</div></td>
+                <td><b>{r.name}</b><div className="muted mono" style={{ fontSize: 12 }}>{formatPhone(r.phone)}</div>{r.groupName && <div className="muted" style={{ fontSize: 12 }}>{r.groupName}</div>}</td>
                 <td><SttChip s={r.status} locale={locale} /></td>
                 <td style={{ whiteSpace: "nowrap" }}>{agoText(r.ago, locale)}</td>
                 <td className="num">{r.streak}</td>

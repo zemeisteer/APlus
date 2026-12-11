@@ -17,7 +17,10 @@ export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const seg = pathname.split("/")[1];
   if (LOCALES.includes(seg)) {
-    const res = NextResponse.next();
+    // Pass the path on so server layouts can see which page is being rendered.
+    const h = new Headers(req.headers);
+    h.set("x-pathname", pathname);
+    const res = NextResponse.next({ request: { headers: h } });
     if (req.cookies.get("lang")?.value !== seg) res.cookies.set("lang", seg, { path: "/", maxAge: 365 * 864e5 / 1000, sameSite: "lax" });
     return res;
   }

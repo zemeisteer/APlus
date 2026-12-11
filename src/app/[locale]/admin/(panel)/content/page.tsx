@@ -1,10 +1,12 @@
 import { db } from "@/lib/db";
 import { resolveLocale } from "@/lib/locale";
+import { requireAdminRole } from "@/lib/staff";
 import { ArmButton } from "@/components/admin/controls";
 import { deleteResult, deleteTeacher, saveResult, saveTeacher } from "@/actions/admin";
 
 export default async function Content({ params }: { params: Promise<{ locale: string }> }) {
   const { locale, t } = await resolveLocale(params);
+  await requireAdminRole(locale);
   const [teachers, results] = await Promise.all([
     db.teacher.findMany({ orderBy: { sortOrder: "asc" } }),
     db.showcaseResult.findMany({ orderBy: { total: "desc" } }),

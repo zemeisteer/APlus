@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { resolveLocale } from "@/lib/locale";
+import { requireAdminRole } from "@/lib/staff";
 import { fdate, L } from "@/lib/i18n";
 import { formatPhone } from "@/lib/phone";
 import { matchesQuery } from "@/lib/admin-stats";
@@ -11,6 +12,7 @@ const STAT = ["NEW", "CONTACTED", "ENROLLED", "DECLINED"] as const;
 
 export default async function Applications({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ q?: string; s?: string }> }) {
   const { locale, t } = await resolveLocale(params);
+  await requireAdminRole(locale);
   const sp = await searchParams;
   const status = (STAT as readonly string[]).includes(sp.s ?? "") ? (sp.s as (typeof STAT)[number]) : undefined;
   const all = await db.application.findMany({ where: status ? { status } : {}, orderBy: { createdAt: "desc" }, include: { course: true } });

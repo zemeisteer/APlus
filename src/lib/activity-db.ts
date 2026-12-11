@@ -51,11 +51,11 @@ export async function loadDayMap(studentId: string, days = 400): Promise<DayMap>
 }
 
 /** Whole-center totals per day. */
-export async function loadCenterMap(days = 400): Promise<DayMap> {
+export async function loadCenterMap(days = 400, studentIds: string[] | null = null): Promise<DayMap> {
   const since = keyToDate(addDays(dayKey(), -days));
   const rows = await db.activityDay.groupBy({
     by: ["day"],
-    where: { day: { gte: since } },
+    where: { day: { gte: since }, ...(studentIds ? { studentId: { in: studentIds } } : {}) },
     _sum: { questions: true, correct: true, seconds: true },
   });
   return new Map(rows.map((r) => [dateToKey(r.day), { q: r._sum.questions ?? 0, c: r._sum.correct ?? 0, s: r._sum.seconds ?? 0 }]));

@@ -7,6 +7,8 @@ export type StudentRow = {
   name: string;
   phone: string;
   createdAt: Date;
+  groupId: string | null;
+  groupName: string;
   map: DayMap;
   ago: number | null;
   status: ActStatus;
@@ -18,8 +20,14 @@ export type StudentRow = {
   best: number | null;
 };
 
-export async function studentRows(): Promise<StudentRow[]> {
-  const students = await db.student.findMany({ orderBy: { createdAt: "asc" }, select: { id: true, name: true, phone: true, createdAt: true } });
+/** All students, or only those in the given groups (a teacher's scope). */
+export async function studentRows(scope: string[] | null = null): Promise<StudentRow[]> {
+  const raw = await db.student.findMany({
+    where: scope === null ? {} : { groupId: { in: scope } },
+    orderBy: { createdAt: "asc" },
+    select: { id: true, name: true, phone: true, createdAt: true, groupId: true, group: { select: { name: true } } },
+  });
+  const students = raw.map(({ group, ...s }) => ({ ...s, groupName: group?.name ?? "" }));
   const [maps, last, attempts] = await Promise.all([
     loadDayMaps(null, 400),
     loadLastActive(),

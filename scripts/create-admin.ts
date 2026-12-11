@@ -1,6 +1,6 @@
 /**
- * Create or update an admin account.
- *   npm run admin:create -- --email you@example.com --name "Your Name"
+ * Create or update a staff account (administrator by default).
+ *   npm run admin:create -- --email you@example.com --name "Your Name" [--role teacher]
  * The password is read from ADMIN_PASSWORD, or prompted for (hidden) when not set.
  */
 import "dotenv/config";
@@ -26,14 +26,17 @@ function askHidden(q: string): Promise<string> {
 async function main() {
   const email = (arg("email") || "").trim().toLowerCase();
   const name = arg("name") || "Admin";
+  const roleArg = (arg("role") || "admin").toLowerCase();
+  if (roleArg !== "admin" && roleArg !== "teacher") throw new Error("--role must be admin or teacher");
+  const role = roleArg === "teacher" ? "TEACHER" : "ADMIN";
   if (!/^[^@\s]+@[^@\s]+$/.test(email)) throw new Error("Pass --email you@example.com");
   const password = process.env.ADMIN_PASSWORD || (await askHidden("Password (min 10 characters): "));
   if (password.length < 10) throw new Error("Password must be at least 10 characters");
   const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
   const passwordHash = await bcrypt.hash(password, 12);
-  await db.admin.upsert({ where: { email }, create: { email, name, passwordHash }, update: { name, passwordHash } });
+  await db.admin.upsert({ where: { email }, create: { email, name, passwordHash, role }, update: { name, passwordHash, role, active: true, mustChangePassword: false } });
   await db.session.deleteMany({ where: { kind: "ADMIN", userId: (await db.admin.findUnique({ where: { email } }))!.id } });
-  console.log(`Admin ready: ${email}`);
+  console.log(`${role === "ADMIN" ? "Administrator" : "Teacher"} ready: ${email}`);
   await db.$disconnect();
 }
 

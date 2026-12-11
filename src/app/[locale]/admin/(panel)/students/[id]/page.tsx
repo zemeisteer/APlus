@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
+import { requireAdmin } from "@/lib/auth";
 import { resolveLocale } from "@/lib/locale";
+import { canSeeStudent, isAdminRole } from "@/lib/staff";
 import { fdate, L } from "@/lib/i18n";
 import { formatPhone } from "@/lib/phone";
 import { lastAgo, statusFromAgo, streakOf, sumRange } from "@/lib/activity";
@@ -10,14 +12,18 @@ import { Heatmap } from "@/components/Heatmap";
 import { TotalChart } from "@/components/Chart";
 import { Bars } from "@/components/cards";
 import { ArmButton, ResetPasswordButton } from "@/components/admin/controls";
-import { deleteStudent } from "@/actions/admin";
+import { deleteStudent, setStudentGroup } from "@/actions/admin";
 import { AppChip, SttChip, agoText } from "../../StatusChip";
 
 export default async function StudentDetail({ params }: { params: Promise<{ locale: string; id: string }> }) {
   const { locale, t } = await resolveLocale(params);
   const { id } = await params;
-  const s = await db.student.findUnique({ where: { id }, include: { applications: { orderBy: { createdAt: "desc" }, include: { course: true } } } });
+  const me = await requireAdmin(locale);
+  if (!(await canSeeStudent(me, id))) notFound();
+  const isAdmin = isAdminRole(me);
+  const s = await db.student.findUnique({ where: { id }, include: { group: true, applications: { orderBy: { createdAt: "desc" }, include: { course: true } } } });
   if (!s) notFound();
+  const groups = isAdmin ? await db.group.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }) : [];
   const [map, acc, att] = await Promise.all([
     loadDayMap(id, 400),
     sectionAccuracy(id),
@@ -33,7 +39,7 @@ export default async function StudentDetail({ params }: { params: Promise<{ loca
         <h2>{s.name}</h2>
         <div className="row">
           <ResetPasswordButton id={s.id} locale={locale} />
-          <ArmButton action={deleteStudent.bind(null, s.id, locale)} label={t("del")} locale={locale} cls="btn sm ghost" />
+          {isAdmin && <ArmButton action={deleteStudent.bind(null, s.id, locale)} label={t("del")} locale={locale} cls="btn sm ghost" />}
           <Link className="btn sm ghost" href={`/${locale}/admin/students`}>{t("back")}</Link>
         </div>
       </div>
@@ -43,7 +49,20 @@ export default async function StudentDetail({ params }: { params: Promise<{ loca
         <span className="chip">{formatPhone(s.phone)}</span>
         <span className="chip">{t("joined")}: {fdate(s.createdAt, locale)}</span>
         <span className="chip">{t("target_h")}: {s.targetScore}</span>
+        {!isAdmin && s.group && <span className="chip">{t("ad_groups")}: {s.group.name}</span>}
       </div>
+      {isAdmin && (
+        <form action={setStudentGroup} className="toolbar" style={{ marginBottom: 16 }}>
+          <input type="hidden" name="locale" value={locale} />
+          <input type="hidden" name="studentId" value={s.id} />
+          <label htmlFor="stu-grp" className="lbl" style={{ margin: 0 }}>{t("ad_groups")}</label>
+          <select id="stu-grp" name="groupId" defaultValue={s.groupId ?? ""}>
+            <option value="">{t("grp_none")}</option>
+            {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+          </select>
+          <button className="btn sm ghost" type="submit">{t("save")}</button>
+        </form>
+      )}
       <div className="mini" style={{ gridTemplateColumns: "repeat(4,1fr)", margin: "0 0 22px" }}>
         <div><b>{st.cur}</b><span>{t("kpi_streak")}</span></div>
         <div><b>{r30.days}</b><span>{t("kpi_a30")}</span></div>
@@ -87,7 +106,7 @@ export default async function StudentDetail({ params }: { params: Promise<{ loca
           <p className="muted">{t("hist_none")}</p>
         )}
       </section>
-      {s.applications.length > 0 && (
+      {isAdmin && s.applications.length > 0 && (
         <section className="panel">
           <h3>{t("ad_apps")}</h3>
           <div className="tbl-wrap">
