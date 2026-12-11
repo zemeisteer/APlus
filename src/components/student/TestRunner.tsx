@@ -5,11 +5,15 @@ import { QImage, Rich } from "@/components/Rich";
 import { getT, mmss, type Locale } from "@/lib/i18n";
 import { hasAnswer } from "@/lib/scoring";
 import { saveProgress, submitAttempt } from "@/actions/test";
+import { ReferenceSheet } from "./ReferenceSheet";
 
 type Q = { id: string; section: "RW" | "MATH"; type: "MCQ" | "NUM"; passage: string; stem: string; options: string[]; imageId: string | null };
 
+type ModInfo = { section: "RW" | "MATH"; n: number; of: number; last: boolean; step: number; steps: number };
+
 export function TestRunner(props: {
   locale: Locale;
+  module: ModInfo | null;
   attemptId: string;
   testName: string;
   questions: Q[];
@@ -29,6 +33,9 @@ export function TestRunner(props: {
   const [confirm, setConfirm] = useState(false);
   const [save, setSave] = useState<"idle" | "saving" | "saved" | "fail">("idle");
   const [busy, setBusy] = useState(false);
+  const [refOpen, setRefOpen] = useState(false);
+  const mod = props.module;
+  const moreModules = !!mod && !mod.last;
   const dirty = useRef(false);
   const latest = useRef({ answers, flags });
   latest.current = { answers, flags };
@@ -38,7 +45,12 @@ export function TestRunner(props: {
     if (done.current) return;
     done.current = true;
     setBusy(true);
-    await submitAttempt(attemptId, latest.current.answers, latest.current.flags).catch(() => null);
+    const r = await submitAttempt(attemptId, latest.current.answers, latest.current.flags).catch(() => null);
+    if (r && !r.done) {
+      // The next module has started: reload the page to get its questions.
+      router.refresh();
+      return;
+    }
     router.replace(`/${locale}/cabinet/test/${attemptId}${auto ? "?timeup=1" : ""}`);
     router.refresh();
   }, [attemptId, locale, router]);
@@ -87,7 +99,7 @@ export function TestRunner(props: {
   // Keyboard: arrows to move, A–D or 1–4 to answer.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (confirm) { if (e.key === "Escape") setConfirm(false); return; }
+      if (confirm || refOpen) { if (e.key === "Escape") { setConfirm(false); setRefOpen(false); } return; }
       const tg = (e.target as HTMLElement).tagName;
       if (tg === "INPUT" || tg === "TEXTAREA" || tg === "SELECT") return;
       if (e.key === "ArrowRight") go(idx + 1);
@@ -106,15 +118,16 @@ export function TestRunner(props: {
     <div className="wrap run-wrap">
       <div className="runbar">
         <div>
-          <div className="eyebrow">{props.testName}</div>
-          <b>{q.section === "RW" ? t("sec_rw") : t("sec_math")}</b>
+          <div className="eyebrow">{props.testName}{mod && <> · {t("mod_step", mod.step, mod.steps)}</>}</div>
+          <b>{q.section === "RW" ? t("sec_rw") : t("sec_math")}{mod && mod.of > 1 && <> · {t("mod_label", mod.n, mod.of)}</>}</b>
         </div>
         <span className="spacer" />
         <span className={`savestate${save === "fail" ? " bad" : ""}`} aria-live="polite">
           {save === "saving" ? t("saving") : save === "saved" ? t("saved_auto") : save === "fail" ? t("save_fail") : ""}
         </span>
+        {q.section === "MATH" && <button className="btn sm ghost" onClick={() => setRefOpen(true)}>{t("ref_btn")}</button>}
         <div className={`timer${left <= 60 ? " low" : ""}`} role="timer">{mmss(left)}</div>
-        <button className="btn sm" onClick={() => setConfirm(true)} disabled={busy}>{t("finish")}</button>
+        <button className="btn sm" onClick={() => setConfirm(true)} disabled={busy}>{moreModules ? t("mod_next") : t("finish")}</button>
       </div>
       <div className="run">
         <div className="qcard">
@@ -150,7 +163,7 @@ export function TestRunner(props: {
           <div className="qnav">
             <button className="btn ghost" onClick={() => go(idx - 1)} disabled={idx === 0}>{t("prev")}</button>
             {idx === n - 1 ? (
-              <button className="btn accent" onClick={() => setConfirm(true)} disabled={busy}>{t("finish")}</button>
+              <button className="btn accent" onClick={() => setConfirm(true)} disabled={busy}>{moreModules ? t("mod_next") : t("finish")}</button>
             ) : (
               <button className="btn" onClick={() => go(idx + 1)}>{t("next")}</button>
             )}
@@ -176,14 +189,16 @@ export function TestRunner(props: {
           </div>
         </aside>
       </div>
+      {refOpen && <ReferenceSheet locale={locale} onClose={() => setRefOpen(false)} />}
       {confirm && (
         <div className="modal-bg" onClick={(e) => { if (e.target === e.currentTarget) setConfirm(false); }}>
           <div className="modal" role="dialog" aria-modal="true" aria-labelledby="sub-h">
-            <h3 id="sub-h">{t("sub_h")}</h3>
+            <h3 id="sub-h">{moreModules ? t("mod_next_h") : t("sub_h")}</h3>
             <p className="muted">{unanswered ? t("sub_un", unanswered) : t("sub_all")}</p>
+            {moreModules && <p className="muted">{t("mod_next_txt")}</p>}
             <div className="row end">
               <button className="btn ghost" onClick={() => setConfirm(false)} autoFocus>{t("cancel")}</button>
-              <button className="btn accent" onClick={() => finish(false)} disabled={busy}>{t("submit_now")}</button>
+              <button className="btn accent" onClick={() => finish(false)} disabled={busy}>{moreModules ? t("mod_next") : t("submit_now")}</button>
             </div>
           </div>
         </div>

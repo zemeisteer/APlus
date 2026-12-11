@@ -211,6 +211,12 @@ export async function saveTest(fd: FormData) {
       minutes: Math.max(1, Math.min(300, int(fd, "minutes", 30))),
       published: fd.get("published") === "on",
       useAllQuestions: fd.get("useAll") === "on",
+      kind: fd.get("kind") === "PLACEMENT" ? "PLACEMENT" : "MOCK",
+      modular: fd.get("modular") === "on",
+      rwModuleSize: Math.max(1, Math.min(60, int(fd, "rwModuleSize", 27))),
+      rwModuleMin: Math.max(1, Math.min(120, int(fd, "rwModuleMin", 32))),
+      mathModuleSize: Math.max(1, Math.min(60, int(fd, "mathModuleSize", 22))),
+      mathModuleMin: Math.max(1, Math.min(120, int(fd, "mathModuleMin", 35))),
     },
   });
   const picked = fd.getAll("q").map(String);
@@ -225,6 +231,25 @@ export async function saveTest(fd: FormData) {
   await audit(a, "test.update", test.slug);
   refresh(locale);
   redirect(`/${locale}/admin/tests?saved=1`);
+}
+
+export async function createTest(fd: FormData) {
+  const a = await admin();
+  const locale = loc(fd);
+  const max = await db.test.aggregate({ _max: { sortOrder: true } });
+  const test = await db.test.create({
+    data: {
+      slug: `test-${Date.now().toString(36)}`,
+      kind: "MOCK",
+      title: { uz: "Yangi test", en: "New test", ru: "Новый тест" },
+      minutes: 30,
+      published: false,
+      sortOrder: (max._max.sortOrder ?? 0) + 1,
+    },
+  });
+  await audit(a, "test.create", test.slug);
+  refresh(locale);
+  redirect(`/${locale}/admin/tests/${test.id}`);
 }
 
 /* ---------- questions ---------- */

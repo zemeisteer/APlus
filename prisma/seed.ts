@@ -98,6 +98,12 @@ async function seedContent() {
   await db.test.create({
     data: { slug: "mock", kind: "MOCK", sortOrder: 2, minutes: 25, useAllQuestions: true, title: { uz: "SAT mini mock", en: "SAT mini mock", ru: "SAT mini mock" } },
   });
+  await db.test.create({
+    data: {
+      slug: "full-sat", kind: "MOCK", sortOrder: 3, minutes: 134, useAllQuestions: true, modular: true,
+      title: { uz: "To‘liq SAT (4 modul)", en: "Full SAT (4 modules)", ru: "Полный SAT (4 модуля)" },
+    },
+  });
   console.log("Seeded site content.");
 }
 

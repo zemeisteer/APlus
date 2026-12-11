@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
+import { planModules } from "@/lib/modular";
 import { requireStudent } from "@/lib/auth";
 import { resolveLocale } from "@/lib/locale";
 import { fdate, getT, isLocale, L } from "@/lib/i18n";
 import { DAILY_GOAL, dayData, streakOf, sumRange } from "@/lib/activity";
 import { loadDayMap, sectionAccuracy } from "@/lib/activity-db";
 import { dayKey } from "@/lib/dates";
-import { finalizeExpired, testQuestionIds } from "@/lib/tests";
+import { finalizeExpired, testPool, testQuestionIds } from "@/lib/tests";
 import { Heatmap } from "@/components/Heatmap";
 import { SectionChart, TotalChart } from "@/components/Chart";
 import { Bars } from "@/components/cards";
@@ -29,7 +30,10 @@ export default async function Cabinet({ params, searchParams }: { params: Promis
     db.test.findMany({ where: { published: true }, orderBy: { sortOrder: "asc" } }),
     db.attempt.findMany({ where: { studentId: s.id, status: "IN_PROGRESS" }, select: { id: true, testId: true } }),
   ]);
-  const counts = await Promise.all(tests.map((x) => testQuestionIds(x).then((ids) => ids.length)));
+  const counts = await Promise.all(
+    tests.map((x) => (x.modular ? testPool(x).then((p) => planModules(x, p).reduce((n, m) => n + m.size, 0)) : testQuestionIds(x).then((ids) => ids.length))),
+  );
+  const mins = await Promise.all(tests.map((x) => (x.modular ? testPool(x).then((p) => planModules(x, p).reduce((n, m) => n + m.minutes, 0)) : x.minutes)));
   const totals = attempts.map((a) => a.total);
   const best = totals.length ? Math.max(...totals) : 0;
   const last = totals.at(-1) ?? 0;
@@ -92,7 +96,7 @@ export default async function Cabinet({ params, searchParams }: { params: Promis
                 <div className="testrow" key={x.id}>
                   <div>
                     <b>{L(x.title, locale)}</b>
-                    <div className="muted" style={{ fontSize: 14 }}>{t("tq", counts[i])} · {t("tmin", x.minutes)}</div>
+                    <div className="muted" style={{ fontSize: 14 }}>{t("tq", counts[i])} · {t("tmin", mins[i])}{x.modular && <> · {t("t_modular_short")}</>}</div>
                   </div>
                   {going ? (
                     <Link className="btn accent" href={`/${locale}/cabinet/test/${going.id}`}>{t("resume")}</Link>
