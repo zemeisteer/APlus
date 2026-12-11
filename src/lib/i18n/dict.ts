@@ -657,7 +657,7 @@ export const DICT = {
   pay_copy: ["Nusxa olish", "Copy", "Копировать"],
   pay_copied: ["Nusxalandi", "Copied", "Скопировано"],
   pay_receipt: ["Chek skrinshoti", "Receipt screenshot", "Скриншот чека"],
-  pay_receipt_hint: ["PNG, JPG yoki WEBP, 5 MB gacha.", "PNG, JPG or WEBP, up to 5 MB.", "PNG, JPG или WEBP, до 5 МБ."],
+  pay_receipt_hint: ["Skrinshot yoki surat (PNG, JPG, WEBP). Katta suratlar avtomatik kichraytiriladi.", "A screenshot or photo (PNG, JPG, WEBP). Large photos are reduced automatically.", "Скриншот или фото (PNG, JPG, WEBP). Большие фото уменьшаются автоматически."],
   pay_note: ["Izoh (ixtiyoriy)", "Note (optional)", "Комментарий (необязательно)"],
   pay_upload: ["Chekni yuborish", "Send the receipt", "Отправить чек"],
   pay_reupload: ["Boshqa chek yuklash", "Upload another receipt", "Загрузить другой чек"],

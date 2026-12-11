@@ -1,5 +1,6 @@
 "use client";
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
+import { shrinkImage } from "./shrinkImage";
 import { noReset } from "@/components/noReset";
 import { getT, money, type Locale } from "@/lib/i18n";
 import { addCashPayment, createPayment, rejectPayment, uploadReceipt, type PayState } from "@/actions/payments";
@@ -82,8 +83,23 @@ export function ReceiptForm({ locale, id, again }: { locale: Locale; id: string;
   const t = getT(locale);
   const [state, action, pending] = useActionState<PayState, FormData>(uploadReceipt, {});
   const [preview, setPreview] = useState<string | null>(null);
+  const [shrinking, setShrinking] = useState(false);
   return (
-    <form onSubmit={noReset(action)} noValidate style={{ marginTop: 16 }}>
+    <form
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.currentTarget);
+        const f = fd.get("file");
+        if (f instanceof File && f.size) {
+          setShrinking(true);
+          fd.set("file", await shrinkImage(f));
+          setShrinking(false);
+        }
+        startTransition(() => action(fd));
+      }}
+      noValidate
+      style={{ marginTop: 16 }}
+    >
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="id" value={id} />
       <div className="form-grid">
@@ -99,7 +115,7 @@ export function ReceiptForm({ locale, id, again }: { locale: Locale; id: string;
           <input id="rc-note" name="note" type="text" maxLength={300} />
         </div>
         {state.error && <div className="err full" role="alert">{state.error}</div>}
-        <div className="full"><button className="btn accent" type="submit" disabled={pending}>{t("pay_upload")}</button></div>
+        <div className="full"><button className="btn accent" type="submit" disabled={pending || shrinking}>{t("pay_upload")}</button></div>
       </div>
     </form>
   );

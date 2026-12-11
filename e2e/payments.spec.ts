@@ -185,6 +185,36 @@ test("a rejected receipt shows the reason to the student", async ({ browser }) =
   await expect(page.getByText("Wrong amount")).toBeVisible();
 });
 
+test("a large receipt photo is reduced in the browser before upload", async ({ page }) => {
+  await loginStudent(page);
+  await page.waitForURL(/cabinet/);
+  // A noisy 2400×3200 PNG, several MB, like a phone photo.
+  const big = Buffer.from(
+    await page.evaluate(() => {
+      const c = document.createElement("canvas");
+      c.width = 2400; c.height = 3200;
+      const x = c.getContext("2d")!;
+      const img = x.createImageData(c.width, c.height);
+      for (let i = 0; i < img.data.length; i++) img.data[i] = i % 4 === 3 ? 255 : (Math.random() * 255) | 0;
+      x.putImageData(img, 0, 0);
+      return c.toDataURL("image/png").split(",")[1];
+    }),
+    "base64",
+  );
+  expect(big.length).toBeGreaterThan(4_000_000);
+  await page.goto("/en/cabinet/payments");
+  await page.locator("label.paym", { hasText: "Card transfer" }).click();
+  await page.click("form:has(#pay-c) button[type=submit]");
+  await page.waitForURL(/cabinet\/payments\/[a-z0-9]+/);
+  await page.setInputFiles("#rc-file", { name: "photo.png", mimeType: "image/png", buffer: big });
+  await page.fill("#rc-note", "e2e big photo");
+  await page.click("form:has(#rc-file) button[type=submit]");
+  await expect(page.getByText("Your receipt has been received")).toBeVisible({ timeout: 20_000 });
+  const a = await withDb(async (c) => (await c.query(`SELECT a.mime, a.size FROM "Payment" p JOIN "Asset" a ON a.id = p."screenshotId" WHERE p.note = 'e2e big photo'`)).rows[0]);
+  expect(a.mime).toBe("image/jpeg");
+  expect(a.size).toBeLessThan(4_000_000);
+});
+
 test("forgot password: a student resets it with an email code", async ({ page }) => {
   const phone = uniquePhone();
   const email = `e2e${Date.now()}@example.com`;
