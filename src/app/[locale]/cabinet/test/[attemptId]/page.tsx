@@ -1,0 +1,120 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { db } from "@/lib/db";
+import { requireStudent } from "@/lib/auth";
+import { resolveLocale } from "@/lib/locale";
+import { fdate, getT, isLocale, L, mmss } from "@/lib/i18n";
+import { answerLabel, hasAnswer, isCorrect } from "@/lib/scoring";
+import { GRACE_MS, finalizeAttempt } from "@/lib/tests";
+import { TestRunner } from "@/components/student/TestRunner";
+import { startTest } from "@/actions/test";
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  return { title: getT(isLocale(locale) ? locale : "uz")("r_h") };
+}
+
+export default async function TestPage({ params, searchParams }: { params: Promise<{ locale: string; attemptId: string }>; searchParams: Promise<{ timeup?: string }> }) {
+  const { locale, t } = await resolveLocale(params);
+  const { attemptId } = await params;
+  const s = await requireStudent(locale);
+  let a = await db.attempt.findUnique({ where: { id: attemptId }, include: { test: true } });
+  if (!a || a.studentId !== s.id) notFound();
+  if (a.status === "IN_PROGRESS" && Date.now() > a.endsAt.getTime() + GRACE_MS) {
+    await finalizeAttempt(a.id);
+    a = await db.attempt.findUnique({ where: { id: attemptId }, include: { test: true } });
+    if (!a) notFound();
+  }
+  const qs = await db.question.findMany({ where: { id: { in: a.questionIds } } });
+  const byId = new Map(qs.map((q) => [q.id, q]));
+  const answers = (a.answers ?? {}) as Record<string, string>;
+
+  if (a.status === "IN_PROGRESS") {
+    // Correct answers and explanations never leave the server while the test is open.
+    const questions = a.questionIds.map((id) => byId.get(id)).filter((q) => !!q).map((q) => ({
+      id: q.id, section: q.section, type: q.type, passage: q.passage, stem: q.stem, options: q.options,
+    }));
+    return (
+      <TestRunner
+        locale={locale}
+        attemptId={a.id}
+        testName={L(a.test.title, locale)}
+        questions={questions}
+        endsAt={a.endsAt.getTime()}
+        serverNow={Date.now()}
+        initialAnswers={answers}
+        initialFlags={a.flags}
+      />
+    );
+  }
+
+  const pct = (v: number) => (((v - 200) / 600) * 100).toFixed(0);
+  const timeup = (await searchParams).timeup === "1";
+  return (
+    <div className="wrap">
+      <div className="page-head">
+        <div className="eyebrow">{L(a.test.title, locale)} · {fdate(a.submittedAt ?? a.startedAt, locale)}</div>
+        <h2 style={{ marginTop: 8 }}>{t("r_h")}</h2>
+      </div>
+      {timeup && <div className="note" style={{ marginTop: 14 }}>{t("time_up")}</div>}
+      <div className="res-top">
+        <div className="panel">
+          <div className="eyebrow">{t("r_est")}</div>
+          <div className="score-big">{a.total}</div>
+          <p className="muted" style={{ marginTop: 8 }}>{t("r_scale")}</p>
+        </div>
+        <div className="panel secs">
+          <div className="hb">
+            <div><span>{t("sec_rw")}</span><span className="mono">{a.rwScore || "–"}</span></div>
+            <div className="track"><i style={{ width: `${a.rwScore ? pct(a.rwScore) : 0}%` }} /></div>
+          </div>
+          <div className="hb">
+            <div><span>{t("sec_math")}</span><span className="mono">{a.mathScore || "–"}</span></div>
+            <div className="track"><i className="y" style={{ width: `${a.mathScore ? pct(a.mathScore) : 0}%` }} /></div>
+          </div>
+          <div className="row" style={{ gap: 20, fontSize: 14 }}>
+            <span><b>{t("r_correct", a.rwCorrect + a.mathCorrect, a.rwCount + a.mathCount)}</b></span>
+            <span className="muted">{t("r_time")}: {mmss(a.timeSec)}</span>
+          </div>
+        </div>
+      </div>
+      <div className="row" style={{ marginBottom: 26 }}>
+        <Link className="btn" href={`/${locale}/cabinet`}>{t("r_back")}</Link>
+        {a.test.published && (
+          <form action={startTest}>
+            <input type="hidden" name="locale" value={locale} />
+            <input type="hidden" name="testId" value={a.testId} />
+            <button className="btn ghost">{t("r_retake")}</button>
+          </form>
+        )}
+      </div>
+      <h3 style={{ font: "700 20px var(--display)", letterSpacing: "-.02em", marginBottom: 14 }}>{t("r_review")}</h3>
+      <div className="stack" style={{ marginBottom: 70 }}>
+        {a.questionIds.map((id, i) => {
+          const q = byId.get(id);
+          if (!q) return <article key={id} className="rv sk"><p className="muted">{t("r_removed")}</p></article>;
+          const ua = answers[id];
+          const sk = !hasAnswer(ua);
+          const ok = isCorrect(q, ua);
+          const yours = sk ? t("r_skip") : q.type === "MCQ" ? `${"ABCD"[Number(ua)]}. ${q.options[Number(ua)] ?? ""}` : ua;
+          const right = q.type === "MCQ" ? `${answerLabel(q.type, q.answer)}. ${q.options[Number(q.answer)] ?? ""}` : q.answer;
+          return (
+            <article key={id} className={`rv ${sk ? "sk" : ok ? "ok" : "no"}`}>
+              <h4>
+                <span>{i + 1} · {q.section === "RW" ? t("sec_rw") : t("sec_math")}</span>
+                <span>{ok ? "✓" : sk ? "–" : "✕"}</span>
+              </h4>
+              {q.passage && <p className="passage">{q.passage}</p>}
+              <p className="stem" style={{ fontSize: 17, margin: 0 }}>{q.stem}</p>
+              <div className="ans-line">
+                <span><b>{t("r_yours")}:</b> {yours}</span>
+                <span><b>{t("r_right")}:</b> {right}</span>
+              </div>
+              <p className="ex">{L(q.explanation, locale)}</p>
+            </article>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

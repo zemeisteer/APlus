@@ -1,0 +1,62 @@
+"use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { getT, LOCALES, type Locale } from "@/lib/i18n";
+import { NAV } from "@/lib/nav";
+
+
+export function Header({ locale, name }: { locale: Locale; name: string }) {
+  const t = getT(locale);
+  const path = usePathname() || `/${locale}`;
+  const rest = path.replace(/^\/(uz|en|ru)(?=\/|$)/, "");
+  const [open, setOpen] = useState(false);
+  useEffect(() => setOpen(false), [path]);
+  const isCur = (href: string) => (href === "" ? rest === "" : rest === href || rest.startsWith(href + "/"));
+  return (
+    <header className="site">
+      <div className="wrap bar">
+        <Link className="logo" href={`/${locale}`}>
+          <span className="bm" />
+          <span className="nm">{name}</span>
+        </Link>
+        <nav className={`main${open ? " open" : ""}`} aria-label="Main">
+          {NAV.map(([href, key]) => (
+            <Link key={key} href={`/${locale}${href}`} aria-current={isCur(href) ? "page" : undefined}>
+              {t(key)}
+            </Link>
+          ))}
+          <Link className="only-m" href={`/${locale}/apply`} aria-current={isCur("/apply") ? "page" : undefined}>
+            {t("nav_apply")}
+          </Link>
+        </nav>
+        <span className="spacer" />
+        <div className="langs" role="group" aria-label="Language">
+          {LOCALES.map((l) => (
+            <a
+              key={l}
+              href={`/${l}${rest}`}
+              aria-current={l === locale}
+              hrefLang={l}
+              lang={l}
+              onClick={(e) => {
+                e.preventDefault();
+                window.location.href = `/${l}${rest}${window.location.search}`;
+              }}
+            >
+              {l.toUpperCase()}
+            </a>
+          ))}
+        </div>
+        <Link className="btn sm accent hdr-cta" href={`/${locale}/apply`}>
+          {t("nav_apply")}
+        </Link>
+        <button className="menu-btn" aria-label={t("menu")} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+          <i />
+          <i />
+          <i />
+        </button>
+      </div>
+    </header>
+  );
+}

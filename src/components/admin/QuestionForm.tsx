@@ -1,0 +1,87 @@
+"use client";
+import { useActionState, useState } from "react";
+import Link from "next/link";
+import { noReset } from "@/components/noReset";
+import { getT, LOCALES, type Locale } from "@/lib/i18n";
+import { saveQuestion, type FormState } from "@/actions/admin";
+
+type Q = { id: string; section: "RW" | "MATH"; type: "MCQ" | "NUM"; passage: string; stem: string; options: string[]; answer: string; explanation: Record<string, string> };
+
+export function QuestionForm({ locale, q, tests }: { locale: Locale; q: Q | null; tests: { id: string; name: string }[] }) {
+  const t = getT(locale);
+  const [state, action, pending] = useActionState<FormState, FormData>(saveQuestion, {});
+  const [type, setType] = useState<"MCQ" | "NUM">(q?.type ?? "MCQ");
+  return (
+    <form className="panel" onSubmit={noReset(action)} noValidate>
+      <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="id" value={q?.id ?? ""} />
+      <div className="form-grid">
+        <div className="field">
+          <label htmlFor="q-sec">{t("q_sec")}</label>
+          <select id="q-sec" name="section" defaultValue={q?.section ?? "RW"}>
+            <option value="RW">Reading &amp; Writing</option>
+            <option value="MATH">Math</option>
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="q-type">{t("q_type")}</label>
+          <select id="q-type" name="type" value={type} onChange={(e) => setType(e.target.value as "MCQ" | "NUM")}>
+            <option value="MCQ">{t("q_mcq")}</option>
+            <option value="NUM">{t("q_num")}</option>
+          </select>
+        </div>
+        <div className="field full">
+          <label htmlFor="q-pass">{t("q_passage")}</label>
+          <textarea id="q-pass" name="passage" defaultValue={q?.passage ?? ""} />
+        </div>
+        <div className="field full">
+          <label htmlFor="q-stem">{t("q_stem")}</label>
+          <textarea id="q-stem" name="stem" defaultValue={q?.stem ?? ""} required />
+        </div>
+        {type === "MCQ" ? (
+          <>
+            {[0, 1, 2, 3].map((i) => (
+              <div className="field" key={i}>
+                <label htmlFor={`q-o${i}`}>{t("q_opt", "ABCD"[i])}</label>
+                <input id={`q-o${i}`} name={`o${i}`} type="text" defaultValue={q?.options[i] ?? ""} />
+              </div>
+            ))}
+            <div className="field">
+              <label htmlFor="q-c">{t("q_correct")}</label>
+              <select id="q-c" name="correct" defaultValue={q?.type === "MCQ" ? q.answer : "0"}>
+                {[0, 1, 2, 3].map((i) => <option key={i} value={i}>{"ABCD"[i]}</option>)}
+              </select>
+            </div>
+          </>
+        ) : (
+          <div className="field">
+            <label htmlFor="q-n">{t("q_correct")}</label>
+            <input id="q-n" name="numans" type="text" defaultValue={q?.type === "NUM" ? q.answer : ""} placeholder="60, 0.75, 3/4" />
+          </div>
+        )}
+        {LOCALES.map((l) => (
+          <div className="field full" key={l}>
+            <label htmlFor={`q-ex-${l}`}>{t("q_ex", l.toUpperCase())}</label>
+            <textarea id={`q-ex-${l}`} name={`ex_${l}`} defaultValue={q?.explanation?.[l] ?? ""} style={{ minHeight: 64 }} />
+          </div>
+        ))}
+        <p className="muted full" style={{ fontSize: 13, marginTop: -8 }}>{t("q_ex_hint")}</p>
+        {!q && tests.length > 0 && (
+          <div className="field full">
+            <span className="lbl">{t("ad_tests")}</span>
+            <div className="days">
+              {tests.map((x) => (
+                <label key={x.id}><input type="checkbox" name="addTo" value={x.id} /> {x.name}</label>
+              ))}
+            </div>
+          </div>
+        )}
+        {state.error && <div className="err full" role="alert">{state.error}</div>}
+      </div>
+      <div className="row end" style={{ marginTop: 20 }}>
+        <Link className="btn ghost" href={`/${locale}/admin/questions`}>{t("cancel")}</Link>
+        <button className="btn accent" type="submit" disabled={pending}>{t("save")}</button>
+      </div>
+    </form>
+  );
+}

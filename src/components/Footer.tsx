@@ -1,0 +1,39 @@
+import Link from "next/link";
+import { getT, L, type Locale } from "@/lib/i18n";
+import { NAV } from "@/lib/nav";
+
+type S = { name: string; phone: string; hours: string; address: unknown };
+
+export function Footer({ locale, settings: s }: { locale: Locale; settings: S }) {
+  const t = getT(locale);
+  return (
+    <footer className="site">
+      <div className="wrap">
+        <div className="ft">
+          <div>
+            <Link className="logo" href={`/${locale}`}>
+              <span className="bm" />
+              <span className="nm">{s.name}</span>
+            </Link>
+            <p className="muted" style={{ marginTop: 12, maxWidth: "34ch" }}>{t("cta_p")}</p>
+          </div>
+          <div>
+            <h4>{t("ft_menu")}</h4>
+            {NAV.map(([href, key]) => (
+              <Link key={key} href={`/${locale}${href}`}>{t(key)}</Link>
+            ))}
+            <Link href={`/${locale}/apply`}>{t("nav_apply")}</Link>
+            <Link href={`/${locale}/admin`}>{t("ft_admin")}</Link>
+          </div>
+          <div>
+            <h4>{t("ft_contact")}</h4>
+            <div>{s.phone}</div>
+            <div>{s.hours}</div>
+            <div>{L(s.address, locale)}</div>
+          </div>
+        </div>
+        <p className="fine">© {new Date().getFullYear()} {s.name}</p>
+      </div>
+    </footer>
+  );
+}

@@ -1,0 +1,7 @@
+# Roadmap
+
+1. ✅ Project setup; demo pages and design ported (home, courses, teachers, results, apply).
+2. ✅ Database and logins: students (phone + password), real admin accounts, courses, tests, results, activity.
+3. ✅ Tests and progress on the server: placement and mock tests, server scoring, activity calendar, progress charts.
+4. ✅ Admin panel: overview, activity (Active / Slowing / Inactive), applications (+CSV), students, courses, tests, question bank, site content, settings.
+5. ⏳ Later, each needs the owner's go-ahead: logo and colours, Click/Payme, Telegram alerts, deploy, SMS codes.

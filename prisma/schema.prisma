@@ -1,0 +1,265 @@
+// A+ Academy SAT platform — database schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// Uzbek / English / Russian text is stored as JSON: {"uz": "...", "en": "...", "ru": "..."}
+
+model Admin {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  createdAt    DateTime @default(now())
+  lastLoginAt  DateTime?
+}
+
+model Student {
+  id           String    @id @default(cuid())
+  name         String
+  /// Digits only, with country code, e.g. 998901234567
+  phone        String    @unique
+  passwordHash String
+  targetScore  Int       @default(1400)
+  /// Set when an admin creates the account; the student is asked to change it.
+  mustChangePassword Boolean @default(false)
+  createdAt    DateTime  @default(now())
+  lastLoginAt  DateTime?
+
+  attempts     Attempt[]
+  practice     PracticeAnswer[]
+  activity     ActivityDay[]
+  applications Application[]
+}
+
+enum SessionKind {
+  STUDENT
+  ADMIN
+}
+
+model Session {
+  id        String      @id @default(cuid())
+  /// SHA-256 of the cookie token; the raw token is never stored.
+  tokenHash String      @unique
+  kind      SessionKind
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime    @default(now())
+
+  @@index([userId])
+}
+
+model Course {
+  id        String   @id @default(cuid())
+  name      Json
+  desc      Json
+  target    String
+  months    Int
+  /// 0 = Sunday ... 6 = Saturday
+  days      Int[]
+  time      String
+  /// UZS per month
+  price     Int
+  seats     Int
+  active    Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  applications Application[]
+}
+
+model Teacher {
+  id        String  @id @default(cuid())
+  name      String
+  /// "math" | "rw"
+  role      String
+  years     Int
+  satScore  Int
+  /// Avatar hue 0-360
+  hue       Int     @default(200)
+  sortOrder Int     @default(0)
+  active    Boolean @default(true)
+}
+
+model ShowcaseResult {
+  id    String @id @default(cuid())
+  name  String
+  total Int
+  rw    Int
+  math  Int
+  year  Int
+}
+
+enum Section {
+  RW
+  MATH
+}
+
+enum QuestionType {
+  MCQ
+  NUM
+}
+
+model Question {
+  id          String       @id @default(cuid())
+  section     Section
+  type        QuestionType
+  passage     String       @default("")
+  stem        String
+  /// Four options for MCQ, empty for NUM
+  options     String[]
+  /// MCQ: "0".."3"; NUM: the numeric answer as text, e.g. "60" or "3/4"
+  answer      String
+  explanation Json
+  active      Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  tests    TestQuestion[]
+  practice PracticeAnswer[]
+}
+
+enum TestKind {
+  PLACEMENT
+  MOCK
+}
+
+model Test {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  kind      TestKind
+  title     Json
+  minutes   Int
+  published Boolean  @default(true)
+  /// When true the test uses every active question in the bank
+  useAllQuestions Boolean @default(false)
+  sortOrder Int      @default(0)
+
+  questions TestQuestion[]
+  attempts  Attempt[]
+}
+
+model TestQuestion {
+  testId     String
+  questionId String
+  position   Int
+
+  test     Test     @relation(fields: [testId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@id([testId, questionId])
+}
+
+enum AttemptStatus {
+  IN_PROGRESS
+  SUBMITTED
+}
+
+model Attempt {
+  id          String        @id @default(cuid())
+  studentId   String
+  testId      String
+  status      AttemptStatus @default(IN_PROGRESS)
+  startedAt   DateTime      @default(now())
+  /// Server-side deadline; answers after this are not accepted
+  endsAt      DateTime
+  submittedAt DateTime?
+  timeSec     Int           @default(0)
+  /// Frozen question order for this attempt
+  questionIds String[]
+  /// { [questionId]: string }
+  answers     Json          @default("{}")
+  flags       String[]      @default([])
+  rwCorrect   Int           @default(0)
+  rwCount     Int           @default(0)
+  mathCorrect Int           @default(0)
+  mathCount   Int           @default(0)
+  rwScore     Int           @default(0)
+  mathScore   Int           @default(0)
+  total       Int           @default(0)
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  test    Test    @relation(fields: [testId], references: [id], onDelete: Cascade)
+
+  @@index([studentId, status])
+}
+
+model PracticeAnswer {
+  id         String   @id @default(cuid())
+  studentId  String
+  questionId String
+  answer     String
+  correct    Boolean
+  seconds    Int
+  createdAt  DateTime @default(now())
+
+  student  Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([studentId, createdAt])
+}
+
+/// One row per student per day (Asia/Tashkent). Feeds the activity calendar.
+model ActivityDay {
+  studentId String
+  /// Calendar day in Asia/Tashkent, stored as a DATE
+  day       DateTime @db.Date
+  questions Int      @default(0)
+  correct   Int      @default(0)
+  rwCount   Int      @default(0)
+  rwCorrect Int      @default(0)
+  mathCount Int      @default(0)
+  mathCorrect Int    @default(0)
+  seconds   Int      @default(0)
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@id([studentId, day])
+  @@index([day])
+}
+
+enum ApplicationStatus {
+  NEW
+  CONTACTED
+  ENROLLED
+  DECLINED
+}
+
+model Application {
+  id        String            @id @default(cuid())
+  ref       String            @unique
+  name      String
+  phone     String
+  /// g9 | g10 | g11 | g_grad | g_other
+  grade     String
+  courseId  String?
+  /// time_m | time_a | time_e
+  time      String
+  note      String            @default("")
+  status    ApplicationStatus @default(NEW)
+  createdAt DateTime          @default(now())
+  studentId String?
+
+  course  Course?  @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  student Student? @relation(fields: [studentId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+}
+
+/// Single row, id = 1
+model Settings {
+  id           Int     @id @default(1)
+  name         String
+  phone        String
+  hours        String
+  address      Json
+  announce     Json
+  showAnnounce Boolean @default(true)
+  appCounter   Int     @default(1000)
+}

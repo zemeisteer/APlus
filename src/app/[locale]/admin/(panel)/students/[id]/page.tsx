@@ -1,0 +1,111 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { db } from "@/lib/db";
+import { resolveLocale } from "@/lib/locale";
+import { fdate, L } from "@/lib/i18n";
+import { formatPhone } from "@/lib/phone";
+import { lastAgo, statusFromAgo, streakOf, sumRange } from "@/lib/activity";
+import { loadDayMap, sectionAccuracy } from "@/lib/activity-db";
+import { Heatmap } from "@/components/Heatmap";
+import { TotalChart } from "@/components/Chart";
+import { Bars } from "@/components/cards";
+import { ArmButton, ResetPasswordButton } from "@/components/admin/controls";
+import { deleteStudent } from "@/actions/admin";
+import { AppChip, SttChip, agoText } from "../../StatusChip";
+
+export default async function StudentDetail({ params }: { params: Promise<{ locale: string; id: string }> }) {
+  const { locale, t } = await resolveLocale(params);
+  const { id } = await params;
+  const s = await db.student.findUnique({ where: { id }, include: { applications: { orderBy: { createdAt: "desc" }, include: { course: true } } } });
+  if (!s) notFound();
+  const [map, acc, att] = await Promise.all([
+    loadDayMap(id, 400),
+    sectionAccuracy(id),
+    db.attempt.findMany({ where: { studentId: id, status: "SUBMITTED" }, orderBy: { submittedAt: "asc" }, include: { test: true } }),
+  ]);
+  const st = streakOf(map);
+  const r30 = sumRange(map, 30);
+  const ago = lastAgo(map);
+  const tot = att.map((a) => a.total);
+  return (
+    <>
+      <div className="ahead" style={{ marginBottom: 8 }}>
+        <h2>{s.name}</h2>
+        <div className="row">
+          <ResetPasswordButton id={s.id} locale={locale} />
+          <ArmButton action={deleteStudent.bind(null, s.id, locale)} label={t("del")} locale={locale} cls="btn sm ghost" />
+          <Link className="btn sm ghost" href={`/${locale}/admin/students`}>{t("back")}</Link>
+        </div>
+      </div>
+      <div className="chips" style={{ marginBottom: 16 }}>
+        <SttChip s={statusFromAgo(ago)} locale={locale} />
+        <span className="chip">{t("col_last")}: {agoText(ago, locale)}</span>
+        <span className="chip">{formatPhone(s.phone)}</span>
+        <span className="chip">{t("joined")}: {fdate(s.createdAt, locale)}</span>
+        <span className="chip">{t("target_h")}: {s.targetScore}</span>
+      </div>
+      <div className="mini" style={{ gridTemplateColumns: "repeat(4,1fr)", margin: "0 0 22px" }}>
+        <div><b>{st.cur}</b><span>{t("kpi_streak")}</span></div>
+        <div><b>{r30.days}</b><span>{t("kpi_a30")}</span></div>
+        <div><b>{r30.q}</b><span>{t("col_q30")}</span></div>
+        <div><b>{tot.length ? Math.max(...tot) : "–"}</b><span>{t("best_sc")}</span></div>
+      </div>
+      <section className="panel" style={{ marginBottom: 22 }}>
+        <h3>{t("act_h")}</h3>
+        <Heatmap map={map} weeks={40} locale={locale} max={40} />
+      </section>
+      <div className="two">
+        <section className="panel">
+          <h3>{t("ch_total")}</h3>
+          {tot.length > 1 ? <TotalChart totals={tot} label={t("prog_h")} /> : <p className="muted">{t("prog_need")}</p>}
+        </section>
+        <section className="panel">
+          <h3>{t("sec_acc_h")}</h3>
+          <Bars items={[[t("sec_rw"), acc.rw], [t("sec_math"), acc.math]]} max={100} suffix="%" />
+        </section>
+      </div>
+      <section className="panel" style={{ marginBottom: 22 }}>
+        <h3>{t("hist_h")}</h3>
+        {att.length ? (
+          <div className="tbl-wrap">
+            <table>
+              <thead><tr><th>{t("col_date")}</th><th>{t("col_test")}</th><th className="num">R&amp;W</th><th className="num">Math</th><th className="num">{t("col_score")}</th></tr></thead>
+              <tbody>
+                {att.slice().reverse().map((a) => (
+                  <tr key={a.id}>
+                    <td>{fdate(a.submittedAt ?? a.startedAt, locale)}</td>
+                    <td>{L(a.test.title, locale)}</td>
+                    <td className="num mono">{a.rwScore || "–"}</td>
+                    <td className="num mono">{a.mathScore || "–"}</td>
+                    <td className="num mono"><b>{a.total}</b></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="muted">{t("hist_none")}</p>
+        )}
+      </section>
+      {s.applications.length > 0 && (
+        <section className="panel">
+          <h3>{t("ad_apps")}</h3>
+          <div className="tbl-wrap">
+            <table>
+              <tbody>
+                {s.applications.map((a) => (
+                  <tr key={a.id}>
+                    <td className="mono">{a.ref}</td>
+                    <td>{fdate(a.createdAt, locale)}</td>
+                    <td>{a.course ? L(a.course.name, locale) : t("c_unsure")}</td>
+                    <td><AppChip s={a.status} locale={locale} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+    </>
+  );
+}
