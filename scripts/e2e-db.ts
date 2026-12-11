@@ -2,6 +2,7 @@
  * Wipes and refills the browser-test database. Refuses to touch any database whose name does not end in "_e2e".
  */
 import { execSync } from "node:child_process";
+import { rmSync } from "node:fs";
 import pg from "pg";
 
 export const E2E_ADMIN = { email: "admin@example.com", password: "e2e-admin-pass-1" };
@@ -17,6 +18,8 @@ export async function prepareE2eDb(url: string) {
   const run = (cmd: string, extra: Record<string, string> = {}) => execSync(cmd, { env: { ...env, ...extra }, stdio: "pipe" });
   run("npx prisma migrate deploy");
   run("npx tsx prisma/seed.ts", { SEED_DEMO: "1" });
+  // Server-side data cache from an earlier run may hold rows of another database.
+  rmSync(".next/cache/fetch-cache", { recursive: true, force: true });
   run(`npx tsx scripts/create-admin.ts --email ${E2E_ADMIN.email} --name "E2E Admin"`, { ADMIN_PASSWORD: E2E_ADMIN.password });
 }
 

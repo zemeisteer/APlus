@@ -1,4 +1,4 @@
-import { db } from "@/lib/db";
+import { publicCourses } from "@/lib/public-data";
 import { resolveLocale } from "@/lib/locale";
 import { getSettings } from "@/lib/settings";
 import { getT, isLocale, L } from "@/lib/i18n";
@@ -13,7 +13,7 @@ export default async function Apply({ params, searchParams }: { params: Promise<
   const { locale, t } = await resolveLocale(params);
   const [s, courses] = await Promise.all([
     getSettings(),
-    db.course.findMany({ where: { active: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] }),
+    publicCourses(),
   ]);
   const preset = (await searchParams).course ?? "";
   return (

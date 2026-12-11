@@ -1,6 +1,8 @@
 "use server";
 import { redirect } from "next/navigation";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
+import { PUBLIC_TAG } from "@/lib/public-data";
+import { SETTINGS_TAG } from "@/lib/settings";
 import { headers } from "next/headers";
 import { z } from "zod";
 import { db } from "@/lib/db";
@@ -47,6 +49,11 @@ async function admin() {
   return a;
 }
 const refresh = (locale: string) => revalidatePath(`/${locale}/admin`, "layout");
+/** Courses, teachers and showcase results changed: public pages must show it right away. */
+const refreshPublic = () => {
+  updateTag(PUBLIC_TAG);
+  revalidatePath("/", "layout");
+};
 
 /* ---------- sign-in ---------- */
 
@@ -180,6 +187,7 @@ export async function saveCourse(fd: FormData) {
   };
   if (id) await db.course.update({ where: { id }, data });
   else await db.course.create({ data });
+  refreshPublic();
   await audit(a, id ? "course.update" : "course.create", name.en || name.uz);
   refresh(locale);
   revalidatePath(`/${locale}`, "layout");
@@ -189,12 +197,14 @@ export async function saveCourse(fd: FormData) {
 export async function setCourseActive(id: string, locale: string, active: boolean) {
   await admin();
   await db.course.update({ where: { id }, data: { active } });
+  refreshPublic();
   refresh(locale);
 }
 
 export async function deleteCourse(id: string, locale: string) {
   const a = await admin();
   const c = await db.course.delete({ where: { id } });
+  refreshPublic();
   await audit(a, "course.delete", String((c.name as Record<string, string>)?.en ?? ""));
   refresh(locale);
 }
@@ -327,6 +337,7 @@ export async function saveTeacher(fd: FormData) {
   if (!data.name) return;
   if (id) await db.teacher.update({ where: { id }, data });
   else await db.teacher.create({ data });
+  refreshPublic();
   refresh(locale);
   revalidatePath(`/${locale}`, "layout");
 }
@@ -334,6 +345,7 @@ export async function saveTeacher(fd: FormData) {
 export async function deleteTeacher(id: string, locale: string) {
   await admin();
   await db.teacher.delete({ where: { id } });
+  refreshPublic();
   refresh(locale);
 }
 
@@ -345,12 +357,14 @@ export async function saveResult(fd: FormData) {
   const name = str(fd, "name", 120);
   if (!name) return;
   await db.showcaseResult.create({ data: { name, rw, math, total: rw + math, year: int(fd, "year", new Date().getFullYear()) } });
+  refreshPublic();
   refresh(locale);
 }
 
 export async function deleteResult(id: string, locale: string) {
   await admin();
   await db.showcaseResult.delete({ where: { id } });
+  refreshPublic();
   refresh(locale);
 }
 
@@ -394,6 +408,7 @@ export async function saveSettings(fd: FormData) {
   await db.settings.upsert({ where: { id: 1 }, create: { id: 1, ...data }, update: data });
   if (oldLogo && oldLogo !== logoId) await db.asset.deleteMany({ where: { id: oldLogo } });
   await audit(a, "settings.update");
+  updateTag(SETTINGS_TAG);
   revalidatePath("/", "layout");
   back("saved=1");
 }

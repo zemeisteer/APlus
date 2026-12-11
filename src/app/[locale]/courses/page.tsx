@@ -1,4 +1,4 @@
-import { db } from "@/lib/db";
+import { publicCourses } from "@/lib/public-data";
 import { resolveLocale } from "@/lib/locale";
 import { CourseCard } from "@/components/cards";
 import { getT, isLocale } from "@/lib/i18n";
@@ -10,7 +10,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 export default async function Courses({ params }: { params: Promise<{ locale: string }> }) {
   const { locale, t } = await resolveLocale(params);
-  const courses = await db.course.findMany({ where: { active: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] });
+  const courses = await publicCourses();
   return (
     <div className="wrap">
       <div className="page-head">

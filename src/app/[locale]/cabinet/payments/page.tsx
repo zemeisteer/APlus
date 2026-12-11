@@ -43,7 +43,7 @@ export default async function Payments({ params }: { params: Promise<{ locale: s
           <div className="panel"><h3>{t("pay_new")}</h3><p className="muted">{t("pay_none_methods")}</p></div>
         )}
         <section className="panel">
-          <h3>{t("hist_h")}</h3>
+          <h3>{t("pay_hist")}</h3>
           {list.length ? (
             <div className="tbl-wrap">
               <table className="tight">

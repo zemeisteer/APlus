@@ -121,3 +121,35 @@ test("admin edits a course, a test and settings", async ({ page }) => {
   await page.click('main button:has-text("Save")');
   await expect(page).toHaveURL(/saved/);
 });
+
+test("content and brand changes show on public pages right away", async ({ page, browser }) => {
+  const visitor = await browser.newPage();
+  await visitor.goto("/en/results"); // fills the server cache first
+  await loginStaff(page);
+  await page.goto("/en/admin/content");
+  const name = `Cache Check ${Date.now() % 100000}`;
+  const form = page.locator("form:has(input[name=rw])");
+  await form.locator("input[name=name]").fill(name);
+  await form.locator("input[name=rw]").fill("790");
+  await form.locator("input[name=math]").fill("800");
+  await form.locator("button[type=submit]").click();
+  await expect(page.getByText(name)).toBeVisible();
+  await visitor.goto("/en/results");
+  await expect(visitor.getByText(name)).toBeVisible();
+
+  await page.goto("/en/admin/settings");
+  await page.fill("#s-name", "Brand Check Academy");
+  await page.locator("#s-acc").fill("#22aa55");
+  await page.click("form.settings button[type=submit]");
+  await expect(page).toHaveURL(/saved=1/);
+  await visitor.goto("/en");
+  await expect(visitor.locator("header .logo")).toContainText("Brand Check");
+  expect(await visitor.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--accent").trim().toUpperCase())).toBe("#22AA55");
+
+  // Put the defaults back for the other tests.
+  await page.goto("/en/admin/settings");
+  await page.fill("#s-name", "A+ Academy");
+  await page.check("input[name=reset_colors]");
+  await page.click("form.settings button[type=submit]");
+  await expect(page).toHaveURL(/saved=1/);
+});

@@ -1,5 +1,8 @@
 import { cache } from "react";
+import { unstable_cache } from "next/cache";
 import { db } from "./db";
+
+export const SETTINGS_TAG = "settings";
 
 export const DEFAULT_SETTINGS = {
   id: 1,
@@ -19,7 +22,11 @@ export const DEFAULT_SETTINGS = {
   payNote: {} as Record<string, string>,
 };
 
-export const getSettings = cache(async () => {
-  const s = await db.settings.findUnique({ where: { id: 1 } });
-  return s ?? DEFAULT_SETTINGS;
-});
+/** Read on every page: cached on the server, refreshed when an admin saves settings (and after 5 minutes at the latest). */
+const loadSettings = unstable_cache(
+  async () => (await db.settings.findUnique({ where: { id: 1 } })) ?? DEFAULT_SETTINGS,
+  ["settings"],
+  { tags: [SETTINGS_TAG], revalidate: 300 },
+);
+
+export const getSettings = cache(() => loadSettings());

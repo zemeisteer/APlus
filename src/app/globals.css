@@ -270,7 +270,7 @@ svg.ch text.v{fill:var(--ink);font-weight:700}
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--on-ink);padding:11px 20px;border-radius:12px;z-index:60;font-weight:600;font-size:14px;box-shadow:var(--shadow);max-width:90vw}
 footer.site{border-top:1.5px solid var(--ink);background:var(--surface);padding:36px 0 44px;margin-top:20px}
 .ft{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:30px;font-size:14px}
-.ft h4{margin:0 0 8px;font:700 11px var(--mono);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.ft h4,.ft .fth{margin:0 0 8px;font:700 11px var(--mono);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
 .ft a{display:block;text-decoration:none;color:var(--ink);padding:2px 0}
 .ft a:hover{text-decoration:underline}
 .ft a.logo{display:flex;padding:0}.ft a.logo:hover{text-decoration:none}
@@ -381,3 +381,21 @@ input.swatch{width:56px;height:40px;padding:3px;border-radius:10px;cursor:pointe
 .calc-host{position:absolute;inset:0}
 .calc-msg{position:absolute;inset:auto 14px 14px;z-index:1;margin:0}
 @media (max-width:640px){.calc,.calc.wide{left:0;right:0;bottom:0;width:100%;height:62vh;border-radius:16px 16px 0 0;border-width:1.5px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.25)}.only-d{display:none}}
+/* very narrow phones and layout safety */
+.settings{grid-template-columns:minmax(0,1fr)}
+.cards{grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr))}
+.mini{grid-template-columns:repeat(3,minmax(0,1fr))}
+.mini span{overflow-wrap:anywhere}
+@media (max-width:360px){.hdr-cta{display:none}.langs a{padding:6px 8px}.mini b{font-size:18px}.mini div{padding:8px}}
+.form-grid>*{min-width:0}
+input[type=file]{max-width:100%}
+@media (max-width:360px){.logo{gap:7px}.logo span.nm{max-width:92px}}
+.field{grid-template-columns:minmax(0,1fr)}
+.cashbox{margin-bottom:18px}
+.cashbox>summary{list-style:none;cursor:pointer;width:max-content;margin-bottom:14px}
+.cashbox>summary::-webkit-details-marker{display:none}
+.cashbox[open]>summary{display:none}
+.langs{flex:none}
+.logo{min-width:0}
+@media (max-width:360px){.logo span.nm{max-width:74px}.bar{gap:8px}}
+input[type=file]::file-selector-button{font:600 14px var(--body);padding:8px 14px;border-radius:10px;border:1.5px solid var(--ink);background:var(--surface);color:var(--ink);margin-right:10px;cursor:pointer}

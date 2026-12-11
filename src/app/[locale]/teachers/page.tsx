@@ -1,4 +1,4 @@
-import { db } from "@/lib/db";
+import { publicTeachers } from "@/lib/public-data";
 import { resolveLocale } from "@/lib/locale";
 import { TeacherCard } from "@/components/cards";
 import { getT, isLocale } from "@/lib/i18n";
@@ -10,7 +10,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 export default async function Teachers({ params }: { params: Promise<{ locale: string }> }) {
   const { locale, t } = await resolveLocale(params);
-  const teachers = await db.teacher.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } });
+  const teachers = await publicTeachers();
   return (
     <div className="wrap">
       <div className="page-head">

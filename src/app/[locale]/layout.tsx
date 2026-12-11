@@ -2,22 +2,24 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Unbounded, Onest, JetBrains_Mono } from "next/font/google";
 import { notFound } from "next/navigation";
-import "katex/dist/katex.min.css";
 import "../globals.css";
 import { isLocale, LOCALES, getT, L } from "@/lib/i18n";
 import { DEFAULT_SETTINGS, getSettings } from "@/lib/settings";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 
-const display = Unbounded({ subsets: ["latin", "cyrillic"], weight: ["500", "600", "700"], variable: "--font-display" });
-const body = Onest({ subsets: ["latin", "cyrillic"], weight: ["400", "500", "600", "700"], variable: "--font-body" });
-const mono = JetBrains_Mono({ subsets: ["latin", "cyrillic"], weight: ["400", "600", "700"], variable: "--font-mono" });
+// Every subset (Cyrillic included) is in the CSS and loads when a page needs it; only Latin is preloaded,
+// and the small monospace labels are not preloaded at all.
+const display = Unbounded({ subsets: ["latin"], weight: ["500", "600", "700"], variable: "--font-display" });
+const body = Onest({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-body" });
+const mono = JetBrains_Mono({ subsets: ["latin"], weight: ["400", "600", "700"], variable: "--font-mono", preload: false });
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const s = await getSettings();
   const t = getT(isLocale(locale) ? locale : "uz");
   return {
+    metadataBase: new URL(process.env.SITE_URL || "http://localhost:3000"),
     title: { default: `${s.name} · SAT`, template: `%s · ${s.name}` },
     description: t("hero_lead"),
     alternates: { languages: Object.fromEntries(LOCALES.map((l) => [l, `/${l}`])) },

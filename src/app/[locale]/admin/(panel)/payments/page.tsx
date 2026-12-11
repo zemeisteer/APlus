@@ -43,13 +43,16 @@ export default async function Payments({ params, searchParams }: { params: Promi
       <div className="ahead"><h2>{t("ad_pay")}</h2></div>
       <div className="kpis">
         <div className={`kpi${toReview ? " hot" : ""}`}><b>{toReview}</b><span>{t("pay_review_q")}</span></div>
-        <div className="kpi"><b>{money(monthSum._sum.amount ?? 0, locale).replace(` ${t("cur")}`, "")}</b><span>{t("pay_month_sum")}</span><small>{monthSum._count} ×</small></div>
+        <div className="kpi"><b>{money(monthSum._sum.amount ?? 0, locale).replace(` ${t("cur")}`, "")}</b><span>{t("pay_month_sum")}</span><small>{t("pay_count", monthSum._count)}</small></div>
       </div>
-      <CashForm
-        locale={locale}
-        students={students.map((s) => ({ id: s.id, label: `${s.name} · ${formatPhone(s.phone)}` }))}
-        courses={courses.map((c) => ({ id: c.id, name: L(c.name, locale), price: c.price, months: c.months }))}
-      />
+      <details className="cashbox">
+        <summary className="btn ghost sm">+ {t("pay_cash_h")}</summary>
+        <CashForm
+          locale={locale}
+          students={students.map((s) => ({ id: s.id, label: `${s.name} · ${formatPhone(s.phone)}` }))}
+          courses={courses.map((c) => ({ id: c.id, name: L(c.name, locale), price: c.price, months: c.months }))}
+        />
+      </details>
       <form className="toolbar">
         <input type="search" name="q" placeholder={t("search")} defaultValue={sp.q ?? ""} aria-label={t("search")} />
         <select name="s" defaultValue={status ?? ""} aria-label={t("col_status")}>

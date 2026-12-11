@@ -638,6 +638,8 @@ export const DICT = {
   ps_REJECTED: ["Rad etildi", "Rejected", "Отклонён"],
   ps_CANCELLED: ["Bekor qilingan", "Cancelled", "Отменён"],
   ps_REFUNDED: ["Qaytarilgan", "Refunded", "Возвращён"],
+  pay_hist: ["To‘lovlar tarixi", "Payment history", "История платежей"],
+  pay_count: ["{0} ta to‘lov", "{0} payments", "Платежей: {0}"],
   pay_list_none: ["Hali to‘lovlar yo‘q.", "No payments yet.", "Платежей пока нет."],
   pay_details: ["To‘lov №{0}", "Payment #{0}", "Платёж №{0}"],
   pay_card_h: ["Kartaga o‘tkazing", "Transfer to this card", "Переведите на карту"],

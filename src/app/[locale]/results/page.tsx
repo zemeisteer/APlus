@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { db } from "@/lib/db";
+import { publicResults } from "@/lib/public-data";
 import { resolveLocale } from "@/lib/locale";
 import { getT, isLocale } from "@/lib/i18n";
 
@@ -13,7 +13,7 @@ const F = [0, 1400, 1500];
 export default async function Results({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ min?: string }> }) {
   const { locale, t } = await resolveLocale(params);
   const min = F.includes(Number((await searchParams).min)) ? Number((await searchParams).min) : 0;
-  const rows = await db.showcaseResult.findMany({ where: { total: { gte: min } }, orderBy: { total: "desc" } });
+  const rows = await publicResults(min);
   return (
     <div className="wrap">
       <div className="page-head">

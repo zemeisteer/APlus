@@ -19,7 +19,7 @@ export function Footer({ locale, settings: s }: { locale: Locale; settings: S })
             <p className="muted" style={{ marginTop: 12, maxWidth: "34ch" }}>{t("cta_p")}</p>
           </div>
           <div>
-            <h4>{t("ft_menu")}</h4>
+            <h2 className="fth">{t("ft_menu")}</h2>
             {NAV.map(([href, key]) => (
               <Link key={key} href={`/${locale}${href}`}>{t(key)}</Link>
             ))}
@@ -27,7 +27,7 @@ export function Footer({ locale, settings: s }: { locale: Locale; settings: S })
             <Link href={`/${locale}/admin`}>{t("ft_admin")}</Link>
           </div>
           <div>
-            <h4>{t("ft_contact")}</h4>
+            <h2 className="fth">{t("ft_contact")}</h2>
             <div>{s.phone}</div>
             <div>{s.hours}</div>
             <div>{L(s.address, locale)}</div>

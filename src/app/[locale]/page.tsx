@@ -1,19 +1,13 @@
 import Link from "next/link";
-import { db } from "@/lib/db";
+import { homeStats, publicCourses, publicTeachers } from "@/lib/public-data";
 import { resolveLocale } from "@/lib/locale";
 import { CourseCard, TeacherCard } from "@/components/cards";
 import { Warmup } from "@/components/public/Warmup";
 
 export default async function Home({ params }: { params: Promise<{ locale: string }> }) {
   const { locale, t } = await resolveLocale(params);
-  const [courses, teachers, students, attempts, questions, warm] = await Promise.all([
-    db.course.findMany({ where: { active: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] }),
-    db.teacher.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" }, take: 4 }),
-    db.student.count(),
-    db.attempt.count({ where: { status: "SUBMITTED" } }),
-    db.question.count({ where: { active: true } }),
-    db.question.findFirst({ where: { active: true, type: "MCQ", section: "MATH" }, orderBy: { createdAt: "asc" }, select: { id: true, section: true, stem: true, options: true } }),
-  ]);
+  const [courses, allTeachers, { students, attempts, questions, warm }] = await Promise.all([publicCourses(), publicTeachers(), homeStats()]);
+  const teachers = allTeachers.slice(0, 4);
   return (
     <>
       <section className="hero">

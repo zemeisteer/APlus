@@ -61,6 +61,8 @@ They cover the public pages, sign-up, practice, classic and full-format tests, t
 - **Telegram alerts.** With `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`, staff get a message for each new application, each card receipt and each Click/Payme payment. Create a bot with @BotFather, add it to a staff group, and put the group id in `TELEGRAM_CHAT_ID`.
 - **Brand.** Admin → Settings → Logo and colours: upload a logo (shown in the header, footer and as the browser icon) and choose the accent and dark colours.
 
+- **Speed.** Settings, courses, teachers, showcase results and the home page numbers are cached on the server; staff edits refresh them at once, and they refresh on their own every 5 minutes. Only Latin font files are preloaded (Cyrillic loads on Russian pages), KaTeX styles load only on pages with math, and the calculator script loads only when opened. Security headers (nosniff, frame denial, referrer and permissions policies) are set for every page.
+
 ## Keys and secrets
 
 Every key lives in server environment variables only (see `.env.example`). Nothing secret is written into the page or the browser bundle. The one exception is the Desmos key, which Desmos designed as a public browser key.
