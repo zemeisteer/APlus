@@ -55,6 +55,9 @@ export function TestRunner(props: {
     router.refresh();
   }, [attemptId, locale, router]);
 
+  // Start each module at the top (a redirect can keep the previous page's scroll position).
+  useEffect(() => { window.scrollTo(0, 0); }, []);
+
   // Timer, synced to the server clock.
   useEffect(() => {
     const id = setInterval(() => {

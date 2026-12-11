@@ -10,30 +10,46 @@ docker compose up -d            # or use any PostgreSQL 14+
 npm install
 npx prisma migrate deploy       # create tables
 npm run db:seed                 # site content: courses, teachers, results, question bank, tests
-# optional sample students/activity: SEED_DEMO=1 npm run db:seed   (student password: demo1234)
+# optional sample data: SEED_DEMO=1 npm run db:seed
+#   students: password demo1234 (e.g. +998 90 123 45 67); teacher: teacher@example.com / demo-teacher-1
 npm run admin:create -- --email you@example.com --name "Your Name"   # prompts for a password
+# a teacher account from the command line: add --role teacher (or create staff in Admin → Staff)
 npm run dev                     # http://localhost:3000
 ```
 
 Checks: `npm run lint` (TypeScript), `npm test` (unit tests), `npm run build`.
 
+Browser tests (Playwright) use their own database, which they wipe; its name must end in `_e2e`:
+
+```bash
+createdb aplus_e2e                     # or: docker compose exec db createdb -U aplus aplus_e2e
+npm run build
+E2E_DATABASE_URL=postgresql://user:pass@localhost:5432/aplus_e2e npm run e2e
+```
+
+They cover the public pages, sign-up, practice, classic and full-format tests, the admin panel, teacher access, and phone-width (390 px) layouts. If Playwright cannot find its browser, set `PW_CHROMIUM_PATH`.
+
 ## What is where
 
 | Path | |
 |---|---|
-| `prisma/schema.prisma` | Students, admins, sessions, courses, teachers, showcase results, questions, tests, attempts, practice answers, daily activity, applications, settings |
+| `prisma/schema.prisma` | Students, staff (admins and teachers), groups, sessions, courses, teachers, showcase results, questions (+ images), tests, attempts, practice answers, daily activity, applications, audit log, settings |
 | `src/app/[locale]/` | Public pages, `login`, `cabinet` (dashboard, practice, test runner/result), `admin` |
 | `src/actions/` | Server actions: `public`, `student`, `test`, `practice`, `admin` |
-| `src/lib/` | `auth` (DB sessions, bcrypt), `i18n` (translations), `scoring`, `activity` (streaks, statuses), `tests` (attempt lifecycle), `dates` (Tashkent days) |
+| `src/lib/` | `auth` (DB sessions, bcrypt), `staff` (roles, group scope, audit), `i18n` (translations), `scoring`, `modular` (adaptive modules), `tests` (attempt lifecycle), `activity` (streaks, statuses), `question-import` + `csv`, `dates` (Tashkent days) |
+| `e2e/` | Playwright browser tests |
 | `src/proxy.ts` | Redirects `/` to `/uz`, `/en` or `/ru` |
 
 ## How it works
 
-- **Logins.** Students: phone + password (self sign-up, or an admin creates the account and hands out a one-time temporary password the student must change). Admins: email + password created with `npm run admin:create`. Sessions are random tokens in httpOnly cookies, stored hashed in the `Session` table. Failed logins are throttled (8 per 15 minutes per phone/email and IP, per server process).
+- **Logins.** Students: phone + password (self sign-up, or an admin creates the account and hands out a one-time temporary password the student must change). Staff: email + password. The first administrator is created with `npm run admin:create`; after that, administrators add staff in Admin → Staff (temporary password, changed at first sign-in).
+- **Roles.** Administrators manage everything. Teachers see only the students and activity of the groups assigned to them, and can add to the question bank; every other admin page answers 404 for them. Disabling a staff account ends its sessions; the last active administrator cannot be disabled or demoted. Sign-ins and every change are written to the audit log. Sessions are random tokens in httpOnly cookies, stored hashed in the `Session` table. Failed logins are throttled (8 per 15 minutes per phone/email and IP, per server process).
 - **Tests.** Starting a test creates an `Attempt` with a server-side deadline and a frozen question order. The browser gets questions without answers; answers autosave; the server scores on submit or when time runs out (30 s grace). Score estimate per section: `200 + round(correct/count × 60) × 10`.
+- **Full SAT format** (a per-test switch): Reading & Writing module 1 and 2, then Math module 1 and 2, each with its own timer (default 27 questions/32 min and 22 questions/35 min). Module 1 mixes difficulties; module 2 is drawn from the harder questions when the student got 60 % or more of module 1 right, from the easier ones otherwise. A finished module is locked. A module left to run out closes at its deadline and the next one's clock starts then, so an abandoned test runs out and is scored. On the easier route the section estimate tops out at 640. Smaller banks give shorter modules at the same pace. Math modules have the formula reference sheet. Calculator (Desmos) is not built in: its API needs a key.
+- **Question bank.** Difficulty and topic per question, an optional image (PNG/JPG/WEBP/GIF up to 2 MB, stored in the database), and math written as `\( x^2 \)` inline or `\[ … \]` on its own line (KaTeX); a plain `$` stays a dollar sign. Bulk import from CSV (template in Admin → Question bank → Import): every row is checked first and nothing is imported if any row is wrong.
 - **Activity.** Every practice answer and every submitted test adds to `ActivityDay` (one row per student per Tashkent day). This feeds the calendar, streaks, KPIs and admin statuses: **Active** ≤ 3 days since last activity, **Slowing** 4–10, **Inactive** > 10 or never.
 - **Questions** are archived instead of deleted so old attempt reviews stay intact.
 
-## Not included yet (step 5)
+## Not included yet (each needs the owner's go-ahead)
 
-Logo and brand colours, Click/Payme payments, Telegram alerts for new applications, deployment, SMS login codes.
+Logo and brand colours, Click/Payme payments, Telegram alerts for new applications, deployment, SMS codes for sign-in and password recovery (needs an SMS provider account), Desmos calculator (needs an API key).
