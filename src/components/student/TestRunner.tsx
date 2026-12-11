@@ -1,11 +1,12 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { QImage, Rich } from "@/components/Rich";
 import { getT, mmss, type Locale } from "@/lib/i18n";
 import { hasAnswer } from "@/lib/scoring";
 import { saveProgress, submitAttempt } from "@/actions/test";
 
-type Q = { id: string; section: "RW" | "MATH"; type: "MCQ" | "NUM"; passage: string; stem: string; options: string[] };
+type Q = { id: string; section: "RW" | "MATH"; type: "MCQ" | "NUM"; passage: string; stem: string; options: string[]; imageId: string | null };
 
 export function TestRunner(props: {
   locale: Locale;
@@ -127,14 +128,15 @@ export function TestRunner(props: {
               {flagged ? t("unflag") : t("flag")}
             </button>
           </div>
-          {q.passage && <p className="passage">{q.passage}</p>}
-          <p className="stem">{q.stem}</p>
+          {q.passage && <p className="passage"><Rich text={q.passage} /></p>}
+          <QImage id={q.imageId} />
+          <p className="stem"><Rich text={q.stem} /></p>
           {q.type === "MCQ" ? (
             <div className="opts" role="radiogroup">
               {q.options.map((o, i) => (
                 <button key={i} className="opt" role="radio" aria-checked={answers[q.id] === String(i)} onClick={() => setAns(String(i))}>
                   <span className="b">{"ABCD"[i]}</span>
-                  <span>{o}</span>
+                  <span><Rich text={o} /></span>
                 </button>
               ))}
             </div>

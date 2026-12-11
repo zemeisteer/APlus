@@ -6,7 +6,7 @@ import { answerLabel, isCorrect } from "@/lib/scoring";
 import { recordActivity } from "@/lib/activity-db";
 import { dayKey, keyToDate } from "@/lib/dates";
 
-export type PracticeQ = { id: string; section: "RW" | "MATH"; type: "MCQ" | "NUM"; passage: string; stem: string; options: string[] };
+export type PracticeQ = { id: string; section: "RW" | "MATH"; type: "MCQ" | "NUM"; passage: string; stem: string; options: string[]; imageId: string | null };
 export type PracticeFeedback = { correct: boolean; answer: string; explanation: string; today: number };
 
 export async function nextPractice(section: "all" | "RW" | "MATH", exclude: string[]): Promise<PracticeQ | null> {
@@ -24,7 +24,7 @@ export async function nextPractice(section: "all" | "RW" | "MATH", exclude: stri
     where,
     skip: Math.floor(Math.random() * n),
     orderBy: { id: "asc" },
-    select: { id: true, section: true, type: true, passage: true, stem: true, options: true },
+    select: { id: true, section: true, type: true, passage: true, stem: true, options: true, imageId: true },
   });
   return q;
 }

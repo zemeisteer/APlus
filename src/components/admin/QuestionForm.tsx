@@ -4,13 +4,18 @@ import Link from "next/link";
 import { noReset } from "@/components/noReset";
 import { getT, LOCALES, type Locale } from "@/lib/i18n";
 import { saveQuestion, type FormState } from "@/actions/admin";
+import { QImage } from "@/components/Rich";
 
-type Q = { id: string; section: "RW" | "MATH"; type: "MCQ" | "NUM"; passage: string; stem: string; options: string[]; answer: string; explanation: Record<string, string> };
+type Q = {
+  id: string; section: "RW" | "MATH"; type: "MCQ" | "NUM"; difficulty: "EASY" | "MEDIUM" | "HARD"; topic: string;
+  passage: string; stem: string; options: string[]; answer: string; explanation: Record<string, string>; imageId: string | null;
+};
 
 export function QuestionForm({ locale, q, tests }: { locale: Locale; q: Q | null; tests: { id: string; name: string }[] }) {
   const t = getT(locale);
   const [state, action, pending] = useActionState<FormState, FormData>(saveQuestion, {});
   const [type, setType] = useState<"MCQ" | "NUM">(q?.type ?? "MCQ");
+  const [preview, setPreview] = useState<string | null>(null);
   return (
     <form className="panel" onSubmit={noReset(action)} noValidate>
       <input type="hidden" name="locale" value={locale} />
@@ -30,6 +35,17 @@ export function QuestionForm({ locale, q, tests }: { locale: Locale; q: Q | null
             <option value="NUM">{t("q_num")}</option>
           </select>
         </div>
+        <div className="field">
+          <label htmlFor="q-diff">{t("q_diff")}</label>
+          <select id="q-diff" name="difficulty" defaultValue={q?.difficulty ?? "MEDIUM"}>
+            {(["EASY", "MEDIUM", "HARD"] as const).map((d) => <option key={d} value={d}>{t(`d_${d}`)}</option>)}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="q-topic">{t("q_topic")}</label>
+          <input id="q-topic" name="topic" type="text" maxLength={80} defaultValue={q?.topic ?? ""} placeholder="Algebra, Transitions…" />
+        </div>
+        <p className="muted full" style={{ fontSize: 13, margin: 0 }}>{t("q_math_hint")}</p>
         <div className="field full">
           <label htmlFor="q-pass">{t("q_passage")}</label>
           <textarea id="q-pass" name="passage" defaultValue={q?.passage ?? ""} />
@@ -37,6 +53,22 @@ export function QuestionForm({ locale, q, tests }: { locale: Locale; q: Q | null
         <div className="field full">
           <label htmlFor="q-stem">{t("q_stem")}</label>
           <textarea id="q-stem" name="stem" defaultValue={q?.stem ?? ""} required />
+        </div>
+        <div className="field full">
+          <label htmlFor="q-img">{t("q_image")}</label>
+          <input
+            id="q-img" name="image" type="file" accept="image/png,image/jpeg,image/webp,image/gif"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              setPreview(f ? URL.createObjectURL(f) : null);
+            }}
+          />
+          <span className="muted" style={{ fontSize: 13 }}>{t("q_image_hint")}</span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {preview ? <img className="qimg" src={preview} alt="" /> : <QImage id={q?.imageId} />}
+          {q?.imageId && !preview && (
+            <label className="row" style={{ gap: 8 }}><input type="checkbox" name="removeImage" value="1" /> {t("q_image_rm")}</label>
+          )}
         </div>
         {type === "MCQ" ? (
           <>

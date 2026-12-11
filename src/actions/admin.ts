@@ -4,9 +4,11 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import type { Prisma } from "@/generated/prisma/client";
 import { getT, isLocale, LOCALES, type Locale } from "@/lib/i18n";
 import { normalizePhone } from "@/lib/phone";
 import { parseNum } from "@/lib/scoring";
+import { parseQuestionCsv } from "@/lib/question-import";
 import {
   clearFailures, createSession, destroyAllSessions, destroySession, getAdmin, hashPassword,
   noteFailure, tempPassword, throttled, verifyPassword,
@@ -225,7 +227,19 @@ export async function saveQuestion(_p: FormState, fd: FormData): Promise<FormSta
     if (isNaN(parseNum(answer))) return { error: t("q_err") };
   }
   if (!stem) return { error: t("q_err") };
-  const data = { section, type, stem, options, answer, passage: str(fd, "passage", 4000), explanation: fillL(ltext(fd, "ex", 2000)) };
+  const difficulty = z.enum(["EASY", "MEDIUM", "HARD"]).catch("MEDIUM").parse(fd.get("difficulty"));
+  const data: Prisma.QuestionUncheckedUpdateInput & Prisma.QuestionUncheckedCreateInput = {
+    section, type, stem, options, answer, difficulty, topic: str(fd, "topic", 80),
+    passage: str(fd, "passage", 4000), explanation: fillL(ltext(fd, "ex", 2000)),
+  };
+  const file = fd.get("image");
+  if (file instanceof File && file.size > 0) {
+    if (!IMG_TYPES.includes(file.type) || file.size > 2 * 1024 * 1024) return { error: t("err_img") };
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (!sniffImage(bytes)) return { error: t("err_img") };
+    const asset = await db.asset.create({ data: { mime: file.type, size: file.size, data: bytes } });
+    data.imageId = asset.id;
+  } else if (fd.get("removeImage") === "1") data.imageId = null;
   let qid = id;
   if (id) await db.question.update({ where: { id }, data });
   else qid = (await db.question.create({ data })).id;
@@ -239,6 +253,19 @@ export async function saveQuestion(_p: FormState, fd: FormData): Promise<FormSta
   }
   refresh(locale);
   redirect(`/${locale}/admin/questions?saved=1`);
+}
+
+const IMG_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
+/** Checks the file's magic bytes so a renamed file cannot pass as an image. */
+function sniffImage(b: Uint8Array) {
+  const h = (n: number) => Array.from(b.slice(0, n));
+  const eq = (a: number[], sig: number[]) => sig.every((x, i) => a[i] === x);
+  return (
+    eq(h(8), [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]) ||
+    eq(h(3), [0xff, 0xd8, 0xff]) ||
+    eq(h(4), [0x47, 0x49, 0x46, 0x38]) ||
+    (eq(h(4), [0x52, 0x49, 0x46, 0x46]) && eq(Array.from(b.slice(8, 12)), [0x57, 0x45, 0x42, 0x50]))
+  );
 }
 
 export async function setQuestionActive(id: string, active: boolean, locale: string) {
@@ -308,4 +335,32 @@ export async function saveSettings(fd: FormData) {
   await db.settings.upsert({ where: { id: 1 }, create: { id: 1, ...data }, update: data });
   revalidatePath(`/${locale}`, "layout");
   redirect(`/${locale}/admin/settings?saved=1`);
+}
+
+/* ---------- bulk question import ---------- */
+
+export type ImportState = { error?: string; rows?: { row: number; msg: string }[] };
+
+export async function importQuestions(_p: ImportState, fd: FormData): Promise<ImportState> {
+  await admin();
+  const locale = loc(fd);
+  const t = getT(locale);
+  const file = fd.get("file");
+  if (!(file instanceof File) || file.size === 0) return { error: t("imp_empty") };
+  if (file.size > 3 * 1024 * 1024) return { error: t("imp_empty") };
+  const { questions, errors } = parseQuestionCsv(await file.text());
+  if (errors.length) return { rows: errors.slice(0, 50) };
+  if (!questions.length) return { error: t("imp_empty") };
+  const addTo = fd.getAll("addTo").map(String).filter(Boolean);
+  await db.$transaction(async (tx) => {
+    const ids: string[] = [];
+    for (const q of questions) ids.push((await tx.question.create({ data: q })).id);
+    for (const testId of addTo) {
+      const max = await tx.testQuestion.aggregate({ where: { testId }, _max: { position: true } });
+      let pos = (max._max.position ?? -1) + 1;
+      await tx.testQuestion.createMany({ data: ids.map((questionId) => ({ testId, questionId, position: pos++ })) });
+    }
+  });
+  refresh(locale);
+  redirect(`/${locale}/admin/questions?imported=${questions.length}`);
 }

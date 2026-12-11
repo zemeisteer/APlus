@@ -470,6 +470,35 @@ export const DICT = {
   ft_admin: ["Admin panel", "Admin panel", "Админ‑панель"],
   ft_menu: ["Sahifalar", "Pages", "Страницы"],
   ft_contact: ["Aloqa", "Contact", "Контакты"],
+
+  /* question bank v2 */
+  q_diff: ["Qiyinlik", "Difficulty", "Сложность"],
+  d_EASY: ["Oson", "Easy", "Лёгкий"],
+  d_MEDIUM: ["O‘rta", "Medium", "Средний"],
+  d_HARD: ["Qiyin", "Hard", "Сложный"],
+  q_topic: ["Mavzu", "Topic", "Тема"],
+  q_image: ["Rasm (grafik, jadval)", "Image (graph, table)", "Изображение (график, таблица)"],
+  q_image_hint: ["PNG, JPG, WEBP yoki GIF, 2 MB gacha.", "PNG, JPG, WEBP or GIF, up to 2 MB.", "PNG, JPG, WEBP или GIF, до 2 МБ."],
+  q_image_rm: ["Rasmni olib tashlash", "Remove image", "Убрать изображение"],
+  q_math_hint: [
+    "Formulalar: \\( x^2 + 1 \\) qator ichida, \\[ \\frac{a}{b} \\] alohida qatorda. Oddiy $ belgisi pul belgisi bo‘lib qoladi.",
+    "Math: \\( x^2 + 1 \\) inline, \\[ \\frac{a}{b} \\] on its own line. A plain $ stays a dollar sign.",
+    "Формулы: \\( x^2 + 1 \\) в строке, \\[ \\frac{a}{b} \\] отдельной строкой. Обычный $ остаётся знаком доллара.",
+  ],
+  err_img: ["Rasm turi yoki hajmi mos emas (PNG/JPG/WEBP/GIF, 2 MB gacha)", "Unsupported image type or size (PNG/JPG/WEBP/GIF, up to 2 MB)", "Неподходящий тип или размер изображения (PNG/JPG/WEBP/GIF, до 2 МБ)"],
+  imp_h: ["Savollarni import qilish", "Import questions", "Импорт вопросов"],
+  imp_btn: ["Import qilish", "Import", "Импортировать"],
+  imp_file: ["CSV fayl", "CSV file", "CSV‑файл"],
+  imp_hint: [
+    "Excel yoki Google Sheets’da tayyorlang va CSV (UTF-8) qilib saqlang. Ustunlar shablondagi kabi bo‘lsin. To‘g‘ri javob: A–D yoki raqam. Xato bo‘lsa, hech narsa qo‘shilmaydi.",
+    "Prepare it in Excel or Google Sheets and save as CSV (UTF-8). Use the columns from the template. Answer: A–D, or a number. If any row has an error, nothing is imported.",
+    "Подготовьте в Excel или Google Sheets и сохраните как CSV (UTF‑8). Столбцы — как в шаблоне. Ответ: A–D или число. Если есть ошибка, ничего не импортируется.",
+  ],
+  imp_tpl: ["Shablonni yuklab olish", "Download template", "Скачать шаблон"],
+  imp_ok: ["{0} ta savol qo‘shildi", "{0} questions imported", "Импортировано вопросов: {0}"],
+  imp_row: ["{0}-qator: {1}", "Row {0}: {1}", "Строка {0}: {1}"],
+  imp_empty: ["Faylda savol topilmadi", "No questions found in the file", "В файле нет вопросов"],
+  imp_add: ["Shu testlarga ham qo‘shish", "Also add to these tests", "Также добавить в тесты"],
   not_found: ["Sahifa topilmadi", "Page not found", "Страница не найдена"],
 } as const satisfies Record<string, readonly [string, string, string]>;
 

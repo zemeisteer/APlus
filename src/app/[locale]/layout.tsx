@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Unbounded, Onest, JetBrains_Mono } from "next/font/google";
 import { notFound } from "next/navigation";
+import "katex/dist/katex.min.css";
 import "../globals.css";
 import { isLocale, LOCALES, getT, L } from "@/lib/i18n";
 import { getSettings } from "@/lib/settings";

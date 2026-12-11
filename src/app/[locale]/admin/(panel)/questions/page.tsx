@@ -7,7 +7,7 @@ import { setQuestionActive } from "@/actions/admin";
 
 const SECS = ["all", "RW", "MATH", "archived"] as const;
 
-export default async function Questions({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ saved?: string; s?: string; q?: string }> }) {
+export default async function Questions({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ saved?: string; s?: string; q?: string; imported?: string }> }) {
   const { locale, t } = await resolveLocale(params);
   const sp = await searchParams;
   const sec = (SECS as readonly string[]).includes(sp.s ?? "") ? sp.s! : "all";
@@ -16,7 +16,7 @@ export default async function Questions({ params, searchParams }: { params: Prom
     where: {
       active: sec !== "archived",
       ...(sec === "RW" || sec === "MATH" ? { section: sec } : {}),
-      ...(q ? { OR: [{ stem: { contains: q, mode: "insensitive" as const } }, { passage: { contains: q, mode: "insensitive" as const } }] } : {}),
+      ...(q ? { OR: [{ stem: { contains: q, mode: "insensitive" as const } }, { passage: { contains: q, mode: "insensitive" as const } }, { topic: { contains: q, mode: "insensitive" as const } }] } : {}),
     },
     orderBy: [{ section: "asc" }, { createdAt: "asc" }],
     include: { _count: { select: { tests: true } } },
@@ -25,9 +25,13 @@ export default async function Questions({ params, searchParams }: { params: Prom
     <>
       <div className="ahead">
         <h2>{t("bank_h")}</h2>
-        <Link className="btn sm" href={`/${locale}/admin/questions/new`}>{t("add_q")}</Link>
+        <div className="row">
+          <Link className="btn sm ghost" href={`/${locale}/admin/questions/import`}>{t("imp_h")}</Link>
+          <Link className="btn sm" href={`/${locale}/admin/questions/new`}>{t("add_q")}</Link>
+        </div>
       </div>
       <SavedNote show={!!sp.saved} locale={locale} />
+      {sp.imported && <p className="note ok" role="status">{t("imp_ok", sp.imported)}</p>}
       <div className="toolbar">
         {SECS.map((x) => (
           <Link key={x} className="fchip" aria-current={sec === x} href={`/${locale}/admin/questions?s=${x}${q ? `&q=${encodeURIComponent(q)}` : ""}`}>
@@ -41,13 +45,18 @@ export default async function Questions({ params, searchParams }: { params: Prom
       </div>
       <div className="tbl-wrap">
         <table>
-          <thead><tr><th>{t("col_sec")}</th><th>{t("q_type")}</th><th>{t("col_q")}</th><th>{t("col_ans")}</th><th className="num">{t("q_used")}</th><th /></tr></thead>
+          <thead><tr><th>{t("col_sec")}</th><th>{t("q_type")}</th><th>{t("q_diff")}</th><th>{t("col_q")}</th><th>{t("col_ans")}</th><th className="num">{t("q_used")}</th><th /></tr></thead>
           <tbody>
             {rows.map((x) => (
               <tr key={x.id}>
                 <td>{x.section === "RW" ? "R&W" : "Math"}</td>
                 <td>{x.type === "MCQ" ? "A–D" : "123"}</td>
-                <td style={{ maxWidth: 420 }}>{x.stem.length > 110 ? x.stem.slice(0, 110) + "…" : x.stem}</td>
+                <td>{t(`d_${x.difficulty}`)}</td>
+                <td style={{ maxWidth: 420 }}>
+                  {x.topic && <span className="tag" style={{ marginRight: 6 }}>{x.topic}</span>}
+                  {x.imageId && <span title={t("q_image")} style={{ marginRight: 6 }}>🖼</span>}
+                  {x.stem.length > 110 ? x.stem.slice(0, 110) + "…" : x.stem}
+                </td>
                 <td className="mono">{answerLabel(x.type, x.answer)}</td>
                 <td className="num">{x._count.tests}</td>
                 <td>
@@ -62,7 +71,7 @@ export default async function Questions({ params, searchParams }: { params: Prom
                 </td>
               </tr>
             ))}
-            {rows.length === 0 && <tr><td colSpan={6} className="empty">{t("empty")}</td></tr>}
+            {rows.length === 0 && <tr><td colSpan={7} className="empty">{t("empty")}</td></tr>}
           </tbody>
         </table>
       </div>

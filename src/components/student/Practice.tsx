@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { QImage, Rich } from "@/components/Rich";
 import { getT, type Locale } from "@/lib/i18n";
 import { DAILY_GOAL } from "@/lib/activity";
 import { answerPractice, nextPractice, type PracticeFeedback, type PracticeQ } from "@/actions/practice";
@@ -64,8 +65,9 @@ export function Practice({ locale, initialToday }: { locale: Locale; initialToda
                   <span>{q.section === "RW" ? t("sec_rw") : t("sec_math")}</span>
                   <span>{t("pr_today", today)}</span>
                 </div>
-                {q.passage && <p className="passage">{q.passage}</p>}
-                <p className="stem">{q.stem}</p>
+                {q.passage && <p className="passage"><Rich text={q.passage} /></p>}
+                <QImage id={q.imageId} />
+                <p className="stem"><Rich text={q.stem} /></p>
                 {q.type === "MCQ" ? (
                   <div className="opts" role="radiogroup">
                     {q.options.map((o, i) => (
@@ -78,7 +80,7 @@ export function Practice({ locale, initialToday }: { locale: Locale; initialToda
                         onClick={() => submit(String(i))}
                       >
                         <span className="b">{"ABCD"[i]}</span>
-                        <span>{o}</span>
+                        <span><Rich text={o} /></span>
                       </button>
                     ))}
                   </div>
@@ -104,7 +106,7 @@ export function Practice({ locale, initialToday }: { locale: Locale; initialToda
                 )}
                 {fb && (
                   <div className="hq-foot">
-                    <p className="ex"><b>{fb.correct ? t("hq_right") : t("hq_wrong", fb.answer)}</b> {fb.explanation}</p>
+                    <p className="ex"><b>{fb.correct ? t("hq_right") : t("hq_wrong", fb.answer)}</b> <Rich text={fb.explanation} /></p>
                     <button className="btn accent" disabled={pending} onClick={() => load(sec)}>{t("pr_next")}</button>
                   </div>
                 )}

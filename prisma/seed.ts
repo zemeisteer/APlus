@@ -82,7 +82,10 @@ async function seedContent() {
   for (let i = 0; i < BANK.length; i++) {
     const [key, section, type, passage, stem, options, answer, uz, en, ru] = BANK[i];
     const q = await db.question.create({
-      data: { section, type, passage, stem, options, answer, explanation: { uz, en, ru }, createdAt: new Date(Date.now() - (BANK.length - i) * 1000) },
+      data: {
+        section, type, passage, stem, options, answer, explanation: { uz, en, ru },
+        difficulty: (["EASY", "MEDIUM", "HARD"] as const)[i % 3],
+        createdAt: new Date(Date.now() - (BANK.length - i) * 1000) },
     });
     ids[key] = q.id;
   }

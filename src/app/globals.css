@@ -341,3 +341,8 @@ nav.main.open{display:flex}
 .hbar{grid-template-columns:minmax(80px,110px) 1fr 30px}
 }
 table.tight td:first-child{white-space:nowrap}
+
+/* math and figures */
+.mathd{display:block;overflow-x:auto;margin:8px 0}
+.qimg{display:block;max-width:100%;max-height:360px;height:auto;margin:0 0 16px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.opt .math .katex{font-size:1.05em}

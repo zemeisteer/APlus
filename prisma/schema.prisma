@@ -11,13 +11,63 @@ datasource db {
 
 /// Uzbek / English / Russian text is stored as JSON: {"uz": "...", "en": "...", "ru": "..."}
 
+enum StaffRole {
+  ADMIN
+  TEACHER
+}
+
+/// Staff account: full admins and teachers (teachers see only their groups).
 model Admin {
-  id           String   @id @default(cuid())
-  email        String   @unique
+  id           String    @id @default(cuid())
+  email        String    @unique
   name         String
   passwordHash String
-  createdAt    DateTime @default(now())
+  role         StaffRole @default(ADMIN)
+  active       Boolean   @default(true)
+  createdAt    DateTime  @default(now())
   lastLoginAt  DateTime?
+
+  groups Group[]
+  logs   AuditLog[]
+}
+
+model Group {
+  id        String   @id @default(cuid())
+  name      String
+  courseId  String?
+  teacherId String?
+  /// Free text, e.g. "Mon/Wed/Fri 17:00"
+  schedule  String   @default("")
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  course   Course?   @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  teacher  Admin?    @relation(fields: [teacherId], references: [id], onDelete: SetNull)
+  students Student[]
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  adminId   String?
+  action    String
+  target    String   @default("")
+  detail    String   @default("")
+  createdAt DateTime @default(now())
+
+  admin Admin? @relation(fields: [adminId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+}
+
+/// Uploaded images (question figures). Stored in the database to keep hosting simple.
+model Asset {
+  id        String   @id @default(cuid())
+  mime      String
+  size      Int
+  data      Bytes
+  createdAt DateTime @default(now())
+
+  questions Question[]
 }
 
 model Student {
@@ -29,8 +79,11 @@ model Student {
   targetScore  Int       @default(1400)
   /// Set when an admin creates the account; the student is asked to change it.
   mustChangePassword Boolean @default(false)
+  groupId      String?
   createdAt    DateTime  @default(now())
   lastLoginAt  DateTime?
+
+  group        Group?    @relation(fields: [groupId], references: [id], onDelete: SetNull)
 
   attempts     Attempt[]
   practice     PracticeAnswer[]
@@ -72,6 +125,7 @@ model Course {
   createdAt DateTime @default(now())
 
   applications Application[]
+  groups       Group[]
 }
 
 model Teacher {
@@ -101,6 +155,12 @@ enum Section {
   MATH
 }
 
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
 enum QuestionType {
   MCQ
   NUM
@@ -117,10 +177,15 @@ model Question {
   /// MCQ: "0".."3"; NUM: the numeric answer as text, e.g. "60" or "3/4"
   answer      String
   explanation Json
+  difficulty  Difficulty   @default(MEDIUM)
+  /// Skill/topic label, e.g. "Algebra", "Transitions"
+  topic       String       @default("")
+  imageId     String?
   active      Boolean      @default(true)
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
 
+  image    Asset?   @relation(fields: [imageId], references: [id], onDelete: SetNull)
   tests    TestQuestion[]
   practice PracticeAnswer[]
 }
@@ -139,6 +204,12 @@ model Test {
   published Boolean  @default(true)
   /// When true the test uses every active question in the bank
   useAllQuestions Boolean @default(false)
+  /// Full SAT format: two adaptive modules per section, each with its own timer
+  modular        Boolean @default(false)
+  rwModuleSize   Int     @default(27)
+  rwModuleMin    Int     @default(32)
+  mathModuleSize Int     @default(22)
+  mathModuleMin  Int     @default(35)
   sortOrder Int      @default(0)
 
   questions TestQuestion[]
@@ -167,8 +238,11 @@ model Attempt {
   testId      String
   status      AttemptStatus @default(IN_PROGRESS)
   startedAt   DateTime      @default(now())
-  /// Server-side deadline; answers after this are not accepted
+  /// Server-side deadline (of the current module for modular tests); answers after this are not accepted
   endsAt      DateTime
+  /// Modular tests: index of the current module and [{section, route, from, to}] slices of questionIds
+  stage       Int           @default(0)
+  modules     Json          @default("[]")
   submittedAt DateTime?
   timeSec     Int           @default(0)
   /// Frozen question order for this attempt

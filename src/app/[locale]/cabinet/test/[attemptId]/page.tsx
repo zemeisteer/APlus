@@ -1,3 +1,4 @@
+import { QImage, Rich } from "@/components/Rich";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
@@ -32,7 +33,7 @@ export default async function TestPage({ params, searchParams }: { params: Promi
   if (a.status === "IN_PROGRESS") {
     // Correct answers and explanations never leave the server while the test is open.
     const questions = a.questionIds.map((id) => byId.get(id)).filter((q) => !!q).map((q) => ({
-      id: q.id, section: q.section, type: q.type, passage: q.passage, stem: q.stem, options: q.options,
+      id: q.id, section: q.section, type: q.type, passage: q.passage, stem: q.stem, options: q.options, imageId: q.imageId,
     }));
     return (
       <TestRunner
@@ -104,13 +105,14 @@ export default async function TestPage({ params, searchParams }: { params: Promi
                 <span>{i + 1} · {q.section === "RW" ? t("sec_rw") : t("sec_math")}</span>
                 <span>{ok ? "✓" : sk ? "–" : "✕"}</span>
               </h4>
-              {q.passage && <p className="passage">{q.passage}</p>}
-              <p className="stem" style={{ fontSize: 17, margin: 0 }}>{q.stem}</p>
+              {q.passage && <p className="passage"><Rich text={q.passage} /></p>}
+              <QImage id={q.imageId} />
+              <p className="stem" style={{ fontSize: 17, margin: 0 }}><Rich text={q.stem} /></p>
               <div className="ans-line">
-                <span><b>{t("r_yours")}:</b> {yours}</span>
-                <span><b>{t("r_right")}:</b> {right}</span>
+                <span><b>{t("r_yours")}:</b> <Rich text={yours} /></span>
+                <span><b>{t("r_right")}:</b> <Rich text={right} /></span>
               </div>
-              <p className="ex">{L(q.explanation, locale)}</p>
+              <p className="ex"><Rich text={L(q.explanation, locale)} /></p>
             </article>
           );
         })}
