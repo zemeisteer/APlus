@@ -9,7 +9,7 @@ import { getAdmin, getStudent } from "@/lib/auth";
 import { getT, isLocale, type Locale } from "@/lib/i18n";
 import { getSettings } from "@/lib/settings";
 import { clickUrl, enabledMethods, paymeUrl } from "@/lib/pay/config";
-import { announcePayment, markPaid } from "@/lib/pay/paid";
+import { announcePayment, emailPaymentResult, markPaid } from "@/lib/pay/paid";
 import { readImage } from "@/lib/images";
 import { audit } from "@/lib/staff";
 
@@ -111,6 +111,7 @@ export async function approvePayment(id: string, locale: string) {
   if (await markPaid(db, id, { reviewedById: a.id })) {
     const p = await db.payment.findUnique({ where: { id } });
     await audit(a, "payment.approve", `#${p?.number}`, `${p?.amount}`);
+    after(() => emailPaymentResult(id));
   }
   revalidatePath(`/${locale}/admin`, "layout");
 }
@@ -124,6 +125,7 @@ export async function rejectPayment(fd: FormData) {
   if (r.count) {
     const p = await db.payment.findUnique({ where: { id } });
     await audit(a, "payment.reject", `#${p?.number}`, reason);
+    after(() => emailPaymentResult(id));
   }
   revalidatePath(`/${locale}/admin`, "layout");
 }

@@ -399,3 +399,4 @@ input[type=file]{max-width:100%}
 .logo{min-width:0}
 @media (max-width:360px){.logo span.nm{max-width:74px}.bar{gap:8px}}
 input[type=file]::file-selector-button{font:600 14px var(--body);padding:8px 14px;border-radius:10px;border:1.5px solid var(--ink);background:var(--surface);color:var(--ink);margin-right:10px;cursor:pointer}
+.kpi-link{text-decoration:none;color:inherit;display:block}.kpi-link:hover{border-color:var(--ink)}

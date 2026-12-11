@@ -7,6 +7,7 @@ import { fdate, L, money } from "@/lib/i18n";
 import { getSettings } from "@/lib/settings";
 import { formatCard } from "@/lib/pay/config";
 import { CopyButton, ReceiptForm } from "@/components/pay/PayForms";
+import { AutoRefresh } from "@/components/pay/AutoRefresh";
 import { PayChip } from "@/components/pay/PayChip";
 import { cancelMyPayment, continuePayment } from "@/actions/payments";
 
@@ -45,6 +46,7 @@ export default async function PaymentPage({ params, searchParams }: { params: Pr
 
         {online && p.status === "PENDING" && (
           <>
+            {back && p.status === "PENDING" && <AutoRefresh />}
             {back && <div className="note" role="status">{t("pay_back_txt")} <Link href={`/${locale}/cabinet/payments/${p.id}?back=1`}>{t("pay_refresh")}</Link></div>}
             <form action={continuePayment} style={{ marginTop: 14 }}>
               <input type="hidden" name="locale" value={locale} />

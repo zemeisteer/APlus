@@ -1,7 +1,7 @@
 import { after } from "next/server";
 import { paymeEnabled } from "@/lib/pay/config";
 import { handlePayme } from "@/lib/pay/payme";
-import { announcePayment } from "@/lib/pay/paid";
+import { announcePayment, emailPaymentResult } from "@/lib/pay/paid";
 
 // Payme expects HTTP 200 with a JSON-RPC body, errors included.
 export async function POST(req: Request) {
@@ -13,6 +13,6 @@ export async function POST(req: Request) {
     return Response.json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: { uz: "JSON xato", ru: "Ошибка разбора JSON", en: "Parse error" } } });
   }
   const { response, paid } = await handlePayme(body, req.headers.get("authorization"));
-  for (const id of paid) after(() => announcePayment(id, "✅ Payme to‘lovi"));
+  for (const id of paid) after(async () => { await announcePayment(id, "✅ Payme to‘lovi"); await emailPaymentResult(id); });
   return Response.json(response);
 }

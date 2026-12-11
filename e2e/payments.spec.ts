@@ -147,6 +147,10 @@ test("card transfer: student sends a receipt, admin approves it", async ({ brows
   await expect(admin.locator("tr", { hasText: "e2e transfer" })).toHaveCount(0);
   await admin.goto("/en/admin/payments");
   await expect(admin.locator("tr", { hasText: "e2e transfer" }).first()).toContainText("Paid");
+  const csv = await (await admin.request.get("/en/admin/payments/export?s=PAID")).text();
+  expect(csv).toContain("e2e transfer");
+  await admin.goto("/en/admin");
+  await expect(admin.locator(".kpi-link").first()).toBeVisible();
 
   await page.goto(payUrl);
   await expect(page.getByText("Payment received")).toBeVisible();

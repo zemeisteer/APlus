@@ -34,13 +34,17 @@ export default async function Payments({ params, searchParams }: { params: Promi
     db.student.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, phone: true } }),
     db.course.findMany({ orderBy: { sortOrder: "asc" } }),
   ]);
+  const qs = new URLSearchParams({ ...(sp.q ? { q: sp.q } : {}), ...(status ? { s: status } : {}), ...(method ? { m: method } : {}) }).toString();
   const cname = new Map(courses.map((c) => [c.id, L(c.name, locale)]));
   const rows = all.filter((p) => matchesQuery(sp.q ?? "", p.student.name, p.student.phone, String(p.number)));
   // Waiting receipts first, then everything else newest first.
   rows.sort((a, b) => Number(b.status === "REVIEW") - Number(a.status === "REVIEW"));
   return (
     <>
-      <div className="ahead"><h2>{t("ad_pay")}</h2></div>
+      <div className="ahead">
+        <h2>{t("ad_pay")}</h2>
+        <a className="btn ghost sm" href={`/${locale}/admin/payments/export${qs ? "?" + qs : ""}`}>{t("export_csv")}</a>
+      </div>
       <div className="kpis">
         <div className={`kpi${toReview ? " hot" : ""}`}><b>{toReview}</b><span>{t("pay_review_q")}</span></div>
         <div className="kpi"><b>{money(monthSum._sum.amount ?? 0, locale).replace(` ${t("cur")}`, "")}</b><span>{t("pay_month_sum")}</span><small>{t("pay_count", monthSum._count)}</small></div>

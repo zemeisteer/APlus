@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 import { resolveLocale } from "@/lib/locale";
-import { fdate, L } from "@/lib/i18n";
+import { fdate, L, money } from "@/lib/i18n";
 import { studentRows } from "@/lib/admin-stats";
 import { Bars } from "@/components/cards";
 import { AppChip, SttChip, agoText } from "./StatusChip";
@@ -13,6 +13,13 @@ export default async function Overview({ params, searchParams }: { params: Promi
   const me = await requireAdmin(locale);
   if (me.role !== "ADMIN") redirect(`/${locale}/admin/activity`);
   const pwChanged = (await searchParams).pw === "1";
+  const monthStart = new Date();
+  monthStart.setDate(1);
+  monthStart.setHours(0, 0, 0, 0);
+  const [toReview, monthPaid] = await Promise.all([
+    db.payment.count({ where: { status: "REVIEW" } }),
+    db.payment.aggregate({ where: { status: "PAID", paidAt: { gte: monthStart } }, _sum: { amount: true } }),
+  ]);
   const [apps, newCount, appCount, stuCount, attempts, byCourse, courses, rows] = await Promise.all([
     db.application.findMany({ orderBy: { createdAt: "desc" }, take: 5, include: { course: true } }),
     db.application.count({ where: { status: "NEW" } }),
@@ -44,6 +51,8 @@ export default async function Overview({ params, searchParams }: { params: Promi
         <div className="kpi"><b>{stuCount}</b><span>{t("kpi_stu")}</span></div>
         <div className="kpi"><b>{totals.length}</b><span>{t("kpi_att")}</span></div>
         <div className="kpi"><b>{avg}</b><span>{t("kpi_avg")}</span></div>
+        <Link className={`kpi kpi-link${toReview ? " hot" : ""}`} href={`/${locale}/admin/payments?s=REVIEW`}><b>{toReview}</b><span>{t("pay_review_q")}</span></Link>
+        <Link className="kpi kpi-link" href={`/${locale}/admin/payments?s=PAID`}><b>{money(monthPaid._sum.amount ?? 0, locale).replace(` ${t("cur")}`, "")}</b><span>{t("pay_month_sum")}</span></Link>
       </div>
       <div className="two">
         <section className="panel">
