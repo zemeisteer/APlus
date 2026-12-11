@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useActionState } from "react";
 import { noReset } from "@/components/noReset";
 import { getT, type Locale } from "@/lib/i18n";
@@ -21,6 +22,7 @@ export function AdminLoginForm({ locale }: { locale: Locale }) {
         </div>
         {state.error && <div className="err full" role="alert">{state.error}</div>}
         <div className="full"><button className="btn" type="submit" disabled={pending}>{t("login_btn")}</button></div>
+        <p className="full" style={{ fontSize: 14, margin: 0 }}><Link href={`/${locale}/forgot?kind=staff`}>{t("fg_link")}</Link></p>
       </div>
     </form>
   );

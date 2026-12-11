@@ -50,7 +50,8 @@ export default async function Cabinet({ params, searchParams }: { params: Promis
         <div className="ahead" style={{ margin: 0 }}>
           <h2>{t("hello", s.name)}</h2>
           <div className="row">
-            <Link className="btn ghost sm" href={`/${locale}/cabinet/password`}>{t("pw_change_h")}</Link>
+            <Link className="btn ghost sm" href={`/${locale}/cabinet/payments`}>{t("pay_h")}</Link>
+            <Link className="btn ghost sm" href={`/${locale}/cabinet/password`}>{t("acc_settings")}</Link>
             <form action={logoutStudent}>
               <input type="hidden" name="locale" value={locale} />
               <button className="btn ghost sm">{t("logout")}</button>
@@ -61,6 +62,11 @@ export default async function Cabinet({ params, searchParams }: { params: Promis
       {s.mustChangePassword && (
         <div className="note" style={{ marginTop: 14 }}>
           {t("pw_must")} <Link href={`/${locale}/cabinet/password`}>{t("pw_change_h")} →</Link>
+        </div>
+      )}
+      {!s.mustChangePassword && !s.emailVerifiedAt && (
+        <div className="note" style={{ marginTop: 14 }}>
+          {t("em_nudge")} <Link href={`/${locale}/cabinet/password`}>{t("em_add")} →</Link>
         </div>
       )}
       {err === "noq" && <div className="note" style={{ marginTop: 14 }}>{t("no_q")}</div>}

@@ -1,6 +1,7 @@
 import { requireStudent } from "@/lib/auth";
 import { resolveLocale } from "@/lib/locale";
 import { PasswordForm } from "@/components/student/AuthForms";
+import { EmailForm } from "@/components/EmailCodeForms";
 import Link from "next/link";
 
 export default async function PasswordPage({ params }: { params: Promise<{ locale: string }> }) {
@@ -10,12 +11,21 @@ export default async function PasswordPage({ params }: { params: Promise<{ local
     <div className="wrap">
       <div className="page-head">
         <div className="ahead" style={{ margin: 0 }}>
-          <h2>{t("pw_change_h")}</h2>
+          <h2>{t("acc_settings")}</h2>
           <Link className="btn ghost sm" href={`/${locale}/cabinet`}>{t("r_back")}</Link>
         </div>
       </div>
-      <div style={{ margin: "26px 0 70px" }}>
-        <PasswordForm locale={locale} must={s.mustChangePassword} />
+      <div style={{ margin: "26px 0 70px", display: "grid", gap: 22 }}>
+        <section>
+          <h3>{t("pw_change_h")}</h3>
+          <PasswordForm locale={locale} must={s.mustChangePassword} />
+        </section>
+        {!s.mustChangePassword && (
+          <section className="panel" style={{ maxWidth: 520 }}>
+            <h3>{t("em_h")}</h3>
+            <EmailForm locale={locale} current={s.emailVerifiedAt ? s.email : null} />
+          </section>
+        )}
       </div>
     </div>
   );

@@ -349,3 +349,35 @@ table.tight td:first-child{white-space:nowrap}
 .refgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 14px}
 .refgrid>div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:16px;overflow-x:auto}
 @media (max-width:560px){.refgrid{grid-template-columns:1fr}}
+.codein{font:600 22px var(--mono);letter-spacing:.35em;max-width:12ch;text-align:center}
+/* payments */
+.paymethods{border:0;padding:0;margin:0;display:grid;gap:10px}
+.paym{display:flex;align-items:center;gap:12px;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;background:var(--surface)}
+.paym.on{border-color:var(--ink);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 35%,transparent)}
+.paym input{accent-color:var(--ink)}
+.paylogo{font:800 13px var(--display);min-width:64px;text-align:center;padding:6px 8px;border-radius:8px;background:var(--surface-2)}
+.paylogo.click{background:#0A84FF;color:#fff}.paylogo.payme{background:#00CCCC;color:#fff}
+.paysum{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:12px 0;border-top:1px dashed var(--line)}
+.paysum b{font:700 22px var(--display)}.paysum.big{border-top:0;padding-top:0}.paysum.big b{font-size:30px}
+.paybox{max-width:640px}
+.cardbox{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--surface-2);display:grid;gap:10px;margin:10px 0}
+.cardline{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.cardline>span{min-width:110px;font-size:14px}.cardline b.mono{font-size:18px;letter-spacing:.04em}
+.receipt{display:block;max-width:100%;max-height:420px;border-radius:12px;border:1px solid var(--line);margin-top:12px}
+tr.hl td{background:var(--warn-bg)}
+.settings{display:grid;gap:22px}
+.settings .panel h3{margin-top:0}
+.logo-prev{max-height:56px;max-width:200px;object-fit:contain;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:6px}
+input.swatch{width:56px;height:40px;padding:3px;border-radius:10px;cursor:pointer}
+.integr{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.integr li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
+.logo img.lg{height:32px;width:auto;max-width:120px;object-fit:contain;flex:none}
+/* Desmos calculator panel */
+.calc{position:fixed;right:16px;bottom:16px;width:min(420px,calc(100vw - 32px));height:min(560px,calc(100vh - 120px));z-index:40;background:var(--surface);border:1.5px solid var(--ink);border-radius:16px;box-shadow:6px 6px 0 var(--sheet-shadow);display:flex;flex-direction:column;overflow:hidden}
+.calc[hidden]{display:none}
+.calc.wide{width:min(760px,calc(100vw - 32px))}
+.calc-bar{display:flex;align-items:center;gap:6px;padding:8px 8px 8px 14px;border-bottom:1px solid var(--line);font-size:14px}
+.calc-body{position:relative;flex:1;min-height:0}
+.calc-host{position:absolute;inset:0}
+.calc-msg{position:absolute;inset:auto 14px 14px;z-index:1;margin:0}
+@media (max-width:640px){.calc,.calc.wide{left:0;right:0;bottom:0;width:100%;height:62vh;border-radius:16px 16px 0 0;border-width:1.5px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.25)}.only-d{display:none}}

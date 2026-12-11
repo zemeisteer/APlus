@@ -1,13 +1,14 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { QImage, Rich } from "@/components/Rich";
+import { Calculator } from "./Calculator";
 import { getT, type Locale } from "@/lib/i18n";
 import { DAILY_GOAL } from "@/lib/activity";
 import { answerPractice, nextPractice, type PracticeFeedback, type PracticeQ } from "@/actions/practice";
 
 type Sec = "all" | "RW" | "MATH";
 
-export function Practice({ locale, initialToday }: { locale: Locale; initialToday: number }) {
+export function Practice({ locale, initialToday, calcKey }: { locale: Locale; initialToday: number; calcKey?: string }) {
   const t = getT(locale);
   const [sec, setSec] = useState<Sec>("all");
   const [q, setQ] = useState<PracticeQ | null | undefined>(undefined);
@@ -18,6 +19,7 @@ export function Practice({ locale, initialToday }: { locale: Locale; initialToda
   const [pending, start] = useTransition();
   const seen = useRef<string[]>([]);
   const t0 = useRef(Date.now());
+  const [calcOpen, setCalcOpen] = useState(false);
 
   const load = useCallback((s: Sec) => {
     start(async () => {
@@ -63,6 +65,9 @@ export function Practice({ locale, initialToday }: { locale: Locale; initialToda
               <>
                 <div className="q-head">
                   <span>{q.section === "RW" ? t("sec_rw") : t("sec_math")}</span>
+                  {q.section === "MATH" && calcKey && (
+                    <button type="button" className="btn sm ghost" onClick={() => setCalcOpen((o) => !o)} aria-pressed={calcOpen}>{t("calc_btn")}</button>
+                  )}
                   <span>{t("pr_today", today)}</span>
                 </div>
                 {q.passage && <p className="passage"><Rich text={q.passage} /></p>}
@@ -120,6 +125,7 @@ export function Practice({ locale, initialToday }: { locale: Locale; initialToda
           </aside>
         </div>
       )}
+      {calcKey && <Calculator apiKey={calcKey} locale={locale} open={calcOpen && q?.section === "MATH"} onClose={() => setCalcOpen(false)} />}
     </>
   );
 }

@@ -10,6 +10,7 @@ const TABS: [string, DictKey, boolean][] = [
   ["", "ad_over", false],
   ["/activity", "ad_act", true],
   ["/applications", "ad_apps", false],
+  ["/payments", "ad_pay", false],
   ["/students", "ad_students", true],
   ["/groups", "ad_groups", true],
   ["/courses", "ad_courses", false],
@@ -22,7 +23,7 @@ const TABS: [string, DictKey, boolean][] = [
   ["/account", "ad_account", true],
 ];
 
-export function AdminNav({ locale, newApps, isAdmin, name }: { locale: Locale; newApps: number; isAdmin: boolean; name: string }) {
+export function AdminNav({ locale, newApps, toReview = 0, isAdmin, name }: { locale: Locale; newApps: number; toReview?: number; isAdmin: boolean; name: string }) {
   const t = getT(locale);
   const path = usePathname();
   const base = `/${locale}/admin`;
@@ -36,6 +37,7 @@ export function AdminNav({ locale, newApps, isAdmin, name }: { locale: Locale; n
           <Link key={key} href={full} aria-current={cur ? "page" : undefined}>
             {t(key)}
             {href === "/applications" && newApps > 0 && <span className="chip warn" style={{ marginLeft: 6 }}>{newApps}</span>}
+            {href === "/payments" && toReview > 0 && <span className="chip warn" style={{ marginLeft: 6 }}>{toReview}</span>}
           </Link>
         );
       })}

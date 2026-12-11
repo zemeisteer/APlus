@@ -6,6 +6,7 @@ import { getT, mmss, type Locale } from "@/lib/i18n";
 import { hasAnswer } from "@/lib/scoring";
 import { saveProgress, submitAttempt } from "@/actions/test";
 import { ReferenceSheet } from "./ReferenceSheet";
+import { Calculator } from "./Calculator";
 
 type Q = { id: string; section: "RW" | "MATH"; type: "MCQ" | "NUM"; passage: string; stem: string; options: string[]; imageId: string | null };
 
@@ -21,6 +22,8 @@ export function TestRunner(props: {
   serverNow: number;
   initialAnswers: Record<string, string>;
   initialFlags: string[];
+  /** Desmos browser key; the calculator button is hidden without it. */
+  calcKey?: string;
 }) {
   const { locale, attemptId, questions } = props;
   const t = getT(locale);
@@ -34,6 +37,8 @@ export function TestRunner(props: {
   const [save, setSave] = useState<"idle" | "saving" | "saved" | "fail">("idle");
   const [busy, setBusy] = useState(false);
   const [refOpen, setRefOpen] = useState(false);
+  const [calcOpen, setCalcOpen] = useState(false);
+  const hasMath = questions.some((x) => x.section === "MATH");
   const mod = props.module;
   const moreModules = !!mod && !mod.last;
   const dirty = useRef(false);
@@ -128,6 +133,7 @@ export function TestRunner(props: {
         <span className={`savestate${save === "fail" ? " bad" : ""}`} aria-live="polite">
           {save === "saving" ? t("saving") : save === "saved" ? t("saved_auto") : save === "fail" ? t("save_fail") : ""}
         </span>
+        {q.section === "MATH" && props.calcKey && <button className="btn sm ghost" onClick={() => setCalcOpen((o) => !o)} aria-pressed={calcOpen}>{t("calc_btn")}</button>}
         {q.section === "MATH" && <button className="btn sm ghost" onClick={() => setRefOpen(true)}>{t("ref_btn")}</button>}
         <div className={`timer${left <= 60 ? " low" : ""}`} role="timer">{mmss(left)}</div>
         <button className="btn sm" onClick={() => setConfirm(true)} disabled={busy}>{moreModules ? t("mod_next") : t("finish")}</button>
@@ -192,6 +198,7 @@ export function TestRunner(props: {
           </div>
         </aside>
       </div>
+      {hasMath && props.calcKey && <Calculator apiKey={props.calcKey} locale={locale} open={calcOpen && q.section === "MATH"} onClose={() => setCalcOpen(false)} />}
       {refOpen && <ReferenceSheet locale={locale} onClose={() => setRefOpen(false)} />}
       {confirm && (
         <div className="modal-bg" onClick={(e) => { if (e.target === e.currentTarget) setConfirm(false); }}>

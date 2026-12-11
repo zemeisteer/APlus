@@ -1,7 +1,9 @@
 "use server";
 import { z } from "zod";
+import { after } from "next/server";
+import { notifyStaff, siteUrl } from "@/lib/telegram";
 import { db } from "@/lib/db";
-import { normalizePhone } from "@/lib/phone";
+import { formatPhone, normalizePhone } from "@/lib/phone";
 import { getT, isLocale, L } from "@/lib/i18n";
 import { answerLabel, isCorrect } from "@/lib/scoring";
 import { DEFAULT_SETTINGS } from "@/lib/settings";
@@ -40,6 +42,19 @@ export async function submitApplication(_prev: ApplyState, fd: FormData): Promis
       });
       return ref;
     });
+    // Tell staff on Telegram once the visitor already has their answer.
+    const courseName = course ? await db.course.findUnique({ where: { id: course.id }, select: { name: true } }) : null;
+    after(() =>
+      notifyStaff([
+        `🆕 ${ref}`,
+        ["Ism", name],
+        ["Telefon", formatPhone(phone!)],
+        ["Kurs", courseName ? L(courseName.name, "uz") : "—"],
+        ["Sinf / vaqt", `${getT("uz")(grade)} · ${getT("uz")(time)}`],
+        ...(note ? [["Izoh", note] as [string, string]] : []),
+        ...(siteUrl() ? [["Admin", `${siteUrl()}/uz/admin/applications`] as [string, string]] : []),
+      ]),
+    );
     return { ok: { ref } };
   } catch {
     return { errors: { form: t("err_generic") } };

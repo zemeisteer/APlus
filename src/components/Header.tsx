@@ -6,7 +6,7 @@ import { getT, LOCALES, type Locale } from "@/lib/i18n";
 import { NAV } from "@/lib/nav";
 
 
-export function Header({ locale, name }: { locale: Locale; name: string }) {
+export function Header({ locale, name, logoId }: { locale: Locale; name: string; logoId?: string | null }) {
   const t = getT(locale);
   const path = usePathname() || `/${locale}`;
   const rest = path.replace(/^\/(uz|en|ru)(?=\/|$)/, "");
@@ -17,7 +17,8 @@ export function Header({ locale, name }: { locale: Locale; name: string }) {
     <header className="site">
       <div className="wrap bar">
         <Link className="logo" href={`/${locale}`}>
-          <span className="bm" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {logoId ? <img className="lg" src={`/api/assets/${logoId}`} alt="" width={32} height={32} /> : <span className="bm" />}
           <span className="nm">{name}</span>
         </Link>
         <nav className={`main${open ? " open" : ""}`} aria-label="Main">

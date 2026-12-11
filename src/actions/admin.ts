@@ -9,6 +9,7 @@ import { getT, isLocale, LOCALES, type Locale } from "@/lib/i18n";
 import { normalizePhone } from "@/lib/phone";
 import { parseNum } from "@/lib/scoring";
 import { parseQuestionCsv } from "@/lib/question-import";
+import { readImage } from "@/lib/images";
 import { audit, canSeeStudent, isAdminRole } from "@/lib/staff";
 import {
   clearFailures, createSession, destroyAllSessions, destroySession, getAdmin, hashPassword,
@@ -280,10 +281,9 @@ export async function saveQuestion(_p: FormState, fd: FormData): Promise<FormSta
   };
   const file = fd.get("image");
   if (file instanceof File && file.size > 0) {
-    if (!IMG_TYPES.includes(file.type) || file.size > 2 * 1024 * 1024) return { error: t("err_img") };
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    if (!sniffImage(bytes)) return { error: t("err_img") };
-    const asset = await db.asset.create({ data: { mime: file.type, size: file.size, data: bytes } });
+    const img = await readImage(file, 2 * 1024 * 1024);
+    if (!img) return { error: t("err_img") };
+    const asset = await db.asset.create({ data: { mime: img.mime, size: img.size, data: img.data } });
     data.imageId = asset.id;
   } else if (fd.get("removeImage") === "1") data.imageId = null;
   let qid = id;
@@ -300,19 +300,6 @@ export async function saveQuestion(_p: FormState, fd: FormData): Promise<FormSta
   }
   refresh(locale);
   redirect(`/${locale}/admin/questions?saved=1`);
-}
-
-const IMG_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
-/** Checks the file's magic bytes so a renamed file cannot pass as an image. */
-function sniffImage(b: Uint8Array) {
-  const h = (n: number) => Array.from(b.slice(0, n));
-  const eq = (a: number[], sig: number[]) => sig.every((x, i) => a[i] === x);
-  return (
-    eq(h(8), [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]) ||
-    eq(h(3), [0xff, 0xd8, 0xff]) ||
-    eq(h(4), [0x47, 0x49, 0x46, 0x38]) ||
-    (eq(h(4), [0x52, 0x49, 0x46, 0x46]) && eq(Array.from(b.slice(8, 12)), [0x57, 0x45, 0x42, 0x50]))
-  );
 }
 
 export async function setQuestionActive(id: string, active: boolean, locale: string) {
@@ -369,9 +356,26 @@ export async function deleteResult(id: string, locale: string) {
 
 /* ---------- settings ---------- */
 
+const HEX = /^#[0-9a-fA-F]{6}$/;
+
 export async function saveSettings(fd: FormData) {
   const a = await admin();
   const locale = loc(fd);
+  const back = (q: string) => redirect(`/${locale}/admin/settings?${q}`);
+  const cur = await db.settings.findUnique({ where: { id: 1 } });
+  const reset = fd.get("reset_colors") === "on";
+  const accentColor = reset ? "#F5B800" : str(fd, "accent", 7) || "#F5B800";
+  const inkColor = reset ? "#0F1B33" : str(fd, "ink", 7) || "#0F1B33";
+  if (!HEX.test(accentColor) || !HEX.test(inkColor)) back("err=color");
+  let logoId = cur?.logoId ?? null;
+  const oldLogo = logoId;
+  const file = fd.get("logo");
+  if (file instanceof File && file.size > 0) {
+    const img = await readImage(file, 1024 * 1024, false);
+    if (!img) back("err=logo");
+    logoId = (await db.asset.create({ data: { mime: img!.mime, size: img!.size, data: img!.data } })).id;
+  } else if (fd.get("logo_rm") === "on") logoId = null;
+  const card = str(fd, "card", 40).replace(/\D/g, "");
   const data = {
     name: str(fd, "name", 80) || "A+ Academy",
     phone: str(fd, "phone", 60),
@@ -379,11 +383,19 @@ export async function saveSettings(fd: FormData) {
     address: ltext(fd, "addr", 200),
     announce: ltext(fd, "ann", 300),
     showAnnounce: fd.get("show") === "on",
+    logoId,
+    accentColor: accentColor.toUpperCase(),
+    inkColor: inkColor.toUpperCase(),
+    payCard: card.length >= 16 && card.length <= 19 ? card : "",
+    payCardHolder: str(fd, "card_holder", 80),
+    payCardBank: str(fd, "card_bank", 80),
+    payNote: ltext(fd, "paynote", 400),
   };
   await db.settings.upsert({ where: { id: 1 }, create: { id: 1, ...data }, update: data });
+  if (oldLogo && oldLogo !== logoId) await db.asset.deleteMany({ where: { id: oldLogo } });
   await audit(a, "settings.update");
-  revalidatePath(`/${locale}`, "layout");
-  redirect(`/${locale}/admin/settings?saved=1`);
+  revalidatePath("/", "layout");
+  back("saved=1");
 }
 
 /* ---------- bulk question import ---------- */

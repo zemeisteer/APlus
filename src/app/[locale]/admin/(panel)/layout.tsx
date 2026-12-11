@@ -13,11 +13,13 @@ export default async function AdminLayout({ children, params }: { children: Reac
   // A temporary password must be replaced before anything else.
   if (a.mustChangePassword && !(await headers()).get("x-pathname")?.endsWith("/admin/account")) redirect(`/${locale}/admin/account`);
   const isAdmin = a.role === "ADMIN";
-  const newApps = isAdmin ? await db.application.count({ where: { status: "NEW" } }) : 0;
+  const [newApps, toReview] = isAdmin
+    ? await Promise.all([db.application.count({ where: { status: "NEW" } }), db.payment.count({ where: { status: "REVIEW" } })])
+    : [0, 0];
   return (
     <div className="wrap">
       <div className="admin">
-        {a.mustChangePassword ? <div /> : <AdminNav locale={locale} newApps={newApps} isAdmin={isAdmin} name={a.name} />}
+        {a.mustChangePassword ? <div /> : <AdminNav locale={locale} newApps={newApps} toReview={toReview} isAdmin={isAdmin} name={a.name} />}
         <div>{children}</div>
       </div>
     </div>

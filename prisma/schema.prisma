@@ -67,9 +67,13 @@ model Asset {
   mime      String
   size      Int
   data      Bytes
+  /// Private files (payment screenshots) are served only to staff and the owner
+  private   Boolean  @default(false)
+  ownerId   String?
   createdAt DateTime @default(now())
 
   questions Question[]
+  payments  Payment[]
 }
 
 model Student {
@@ -81,6 +85,9 @@ model Student {
   targetScore  Int       @default(1400)
   /// Set when an admin creates the account; the student is asked to change it.
   mustChangePassword Boolean @default(false)
+  /// Optional; once verified it can be used to recover the password
+  email           String?   @unique
+  emailVerifiedAt DateTime?
   groupId      String?
   createdAt    DateTime  @default(now())
   lastLoginAt  DateTime?
@@ -88,6 +95,7 @@ model Student {
   group        Group?    @relation(fields: [groupId], references: [id], onDelete: SetNull)
 
   attempts     Attempt[]
+  payments     Payment[]
   practice     PracticeAnswer[]
   activity     ActivityDay[]
   applications Application[]
@@ -338,4 +346,104 @@ model Settings {
   announce     Json
   showAnnounce Boolean @default(true)
   appCounter   Int     @default(1000)
+  /// Branding
+  logoId       String?
+  accentColor  String  @default("#F5B800")
+  inkColor     String  @default("#0F1B33")
+  /// Card transfer details shown to students
+  payCard       String  @default("")
+  payCardHolder String  @default("")
+  payCardBank   String  @default("")
+  payNote       Json    @default("{}")
+}
+
+enum PayMethod {
+  CARD
+  CLICK
+  PAYME
+  CASH
+}
+
+enum PayStatus {
+  /// Created, waiting for the student (card: screenshot; Click/Payme: payment)
+  PENDING
+  /// Card transfer screenshot uploaded, waiting for staff
+  REVIEW
+  PAID
+  REJECTED
+  CANCELLED
+  REFUNDED
+}
+
+model Payment {
+  id          String    @id @default(cuid())
+  /// Short number shown to people and sent to Click/Payme as the order id
+  number      Int       @unique @default(autoincrement())
+  studentId   String
+  courseId    String?
+  months      Int       @default(1)
+  /// UZS, whole sums
+  amount      Int
+  method      PayMethod
+  status      PayStatus @default(PENDING)
+  screenshotId String?
+  note        String    @default("")
+  adminNote   String    @default("")
+  reviewedById String?
+  paidAt      DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  /// Click
+  clickTransId   String?   @unique
+  clickPaydocId  String?
+
+  student    Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  screenshot Asset?  @relation(fields: [screenshotId], references: [id], onDelete: SetNull)
+  paymeTxs   PaymeTx[]
+
+  @@index([status, createdAt])
+  @@index([studentId])
+}
+
+/// A Payme transaction (Payme Merchant API). Times are ms since epoch, as Payme uses them.
+model PaymeTx {
+  /// Payme's transaction id
+  id          String  @id
+  paymentId   String
+  /// 1 created, 2 performed, -1 cancelled before perform, -2 cancelled after perform
+  state       Int
+  amount      BigInt
+  time        BigInt
+  createTime  BigInt
+  performTime BigInt  @default(0)
+  cancelTime  BigInt  @default(0)
+  reason      Int?
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@index([paymentId])
+  @@index([time])
+}
+
+enum CodePurpose {
+  VERIFY_EMAIL
+  RESET_PASSWORD
+}
+
+/// One-time codes sent by email
+model EmailCode {
+  id        String      @id @default(cuid())
+  purpose   CodePurpose
+  email     String
+  /// "student" or "staff"
+  userKind  String
+  userId    String
+  codeHash  String
+  attempts  Int         @default(0)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime    @default(now())
+
+  @@index([email, createdAt])
 }

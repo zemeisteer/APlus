@@ -10,6 +10,13 @@ export const DEFAULT_SETTINGS = {
   announce: { uz: "", en: "", ru: "" },
   showAnnounce: false,
   appCounter: 1000,
+  logoId: null as string | null,
+  accentColor: "#F5B800",
+  inkColor: "#0F1B33",
+  payCard: "",
+  payCardHolder: "",
+  payCardBank: "",
+  payNote: {} as Record<string, string>,
 };
 
 export const getSettings = cache(async () => {

@@ -4,7 +4,8 @@ import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 import { resolveLocale } from "@/lib/locale";
 import { canSeeStudent, isAdminRole } from "@/lib/staff";
-import { fdate, L } from "@/lib/i18n";
+import { fdate, L, money } from "@/lib/i18n";
+import { PayChip } from "@/components/pay/PayChip";
 import { formatPhone } from "@/lib/phone";
 import { lastAgo, statusFromAgo, streakOf, sumRange } from "@/lib/activity";
 import { loadDayMap, sectionAccuracy } from "@/lib/activity-db";
@@ -24,6 +25,7 @@ export default async function StudentDetail({ params }: { params: Promise<{ loca
   const s = await db.student.findUnique({ where: { id }, include: { group: true, applications: { orderBy: { createdAt: "desc" }, include: { course: true } } } });
   if (!s) notFound();
   const groups = isAdmin ? await db.group.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }) : [];
+  const payments = isAdmin ? await db.payment.findMany({ where: { studentId: id }, orderBy: { createdAt: "desc" }, take: 50 }) : [];
   const [map, acc, att] = await Promise.all([
     loadDayMap(id, 400),
     sectionAccuracy(id),
@@ -106,6 +108,33 @@ export default async function StudentDetail({ params }: { params: Promise<{ loca
           <p className="muted">{t("hist_none")}</p>
         )}
       </section>
+      {isAdmin && (
+        <section className="panel" style={{ marginBottom: 22 }}>
+          <div className="row" style={{ justifyContent: "space-between" }}>
+            <h3 style={{ margin: 0 }}>{t("ad_pay")}</h3>
+            <Link className="btn sm ghost" href={`/${locale}/admin/payments?q=${encodeURIComponent(s.phone)}`}>{t("open")}</Link>
+          </div>
+          {payments.length ? (
+            <div className="tbl-wrap" style={{ marginTop: 12 }}>
+              <table className="tight">
+                <tbody>
+                  {payments.map((p) => (
+                    <tr key={p.id}>
+                      <td className="mono">{p.number}</td>
+                      <td>{fdate(p.paidAt ?? p.createdAt, locale)}</td>
+                      <td className="mono">{money(p.amount, locale)}</td>
+                      <td>{t(`m_${p.method}`).split(" (")[0]}</td>
+                      <td><PayChip s={p.status} locale={locale} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="muted">{t("pay_list_none")}</p>
+          )}
+        </section>
+      )}
       {isAdmin && s.applications.length > 0 && (
         <section className="panel">
           <h3>{t("ad_apps")}</h3>

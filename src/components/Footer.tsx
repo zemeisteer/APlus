@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getT, L, type Locale } from "@/lib/i18n";
 import { NAV } from "@/lib/nav";
 
-type S = { name: string; phone: string; hours: string; address: unknown };
+type S = { name: string; phone: string; hours: string; address: unknown; logoId?: string | null };
 
 export function Footer({ locale, settings: s }: { locale: Locale; settings: S }) {
   const t = getT(locale);
@@ -12,7 +12,8 @@ export function Footer({ locale, settings: s }: { locale: Locale; settings: S })
         <div className="ft">
           <div>
             <Link className="logo" href={`/${locale}`}>
-              <span className="bm" />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {s.logoId ? <img className="lg" src={`/api/assets/${s.logoId}`} alt="" width={32} height={32} loading="lazy" /> : <span className="bm" />}
               <span className="nm">{s.name}</span>
             </Link>
             <p className="muted" style={{ marginTop: 12, maxWidth: "34ch" }}>{t("cta_p")}</p>

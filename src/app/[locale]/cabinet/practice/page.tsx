@@ -24,7 +24,7 @@ export default async function PracticePage({ params }: { params: Promise<{ local
         </div>
         <p>{t("pr_lead")}</p>
       </div>
-      <Practice locale={locale} initialToday={today?.questions ?? 0} />
+      <Practice locale={locale} initialToday={today?.questions ?? 0} calcKey={process.env.DESMOS_API_KEY || undefined} />
     </div>
   );
 }

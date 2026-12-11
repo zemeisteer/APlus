@@ -49,6 +49,7 @@ export default async function TestPage({ params, searchParams }: { params: Promi
         serverNow={Date.now()}
         initialAnswers={answers}
         initialFlags={a.flags}
+        calcKey={process.env.DESMOS_API_KEY || undefined}
       />
     );
   }
