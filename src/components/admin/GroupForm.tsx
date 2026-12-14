@@ -15,7 +15,7 @@ export type GroupData = {
 type Named = { id: string; name: string };
 
 /** The fields of a group: name, course, teacher, weekdays and lesson time. */
-export function GroupFields({ locale, g, courses, teachers }: { locale: Locale; g?: GroupData; courses: Named[]; teachers: Named[] }) {
+export function GroupFields({ locale, g, courses, teachers, defCourse }: { locale: Locale; g?: GroupData; courses: Named[]; teachers: Named[]; defCourse?: string }) {
   const t = getT(locale);
   const D = dayNames(locale);
   const [days, setDays] = useState<number[]>(g?.days ?? []);
@@ -30,7 +30,7 @@ export function GroupFields({ locale, g, courses, teachers }: { locale: Locale; 
         </div>
         <div className="field">
           <label htmlFor="g-course">{t("grp_course")}</label>
-          <select id="g-course" name="courseId" defaultValue={g?.courseId ?? ""}>
+          <select id="g-course" name="courseId" defaultValue={g?.courseId ?? defCourse ?? ""}>
             <option value="">—</option>
             {courses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
@@ -77,16 +77,16 @@ export function GroupFields({ locale, g, courses, teachers }: { locale: Locale; 
 }
 
 /** "+ New group" button with the form in a modal. */
-export function NewGroupButton({ locale, courses, teachers }: { locale: Locale; courses: Named[]; teachers: Named[] }) {
+export function NewGroupButton({ locale, courses, teachers, defCourse, label }: { locale: Locale; courses: Named[]; teachers: Named[]; defCourse?: string; label?: string }) {
   const t = getT(locale);
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" className="btn sm" onClick={() => setOpen(true)}>+ {t("grp_new")}</button>
+      <button type="button" className="btn sm" onClick={() => setOpen(true)}>+ {label ?? t("grp_new")}</button>
       {open && (
         <Modal title={t("grp_new")} onClose={() => setOpen(false)} locale={locale} wide>
           <form action={saveGroup}>
-            <GroupFields locale={locale} courses={courses} teachers={teachers} />
+            <GroupFields locale={locale} courses={courses} teachers={teachers} defCourse={defCourse} />
             <div className="row end" style={{ marginTop: 18 }}>
               <button type="button" className="btn ghost" onClick={() => setOpen(false)}>{t("cancel")}</button>
               <button className="btn accent" type="submit">{t("save")}</button>

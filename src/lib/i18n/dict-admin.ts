@@ -251,5 +251,9 @@ export const ADMIN_DICT = {
   add: ["Qo‘shish", "Add", "Добавить"],
   grp_n_members: ["{0} o‘quvchi", "{0} students", "Учеников: {0}"],
   grp_remove_q: ["O‘quvchini guruhdan chiqarasizmi?", "Remove the student from this group?", "Убрать ученика из группы?"],
+  co_name: ["Kurs nomi", "Course name", "Название курса"],
+  co_desc: ["Tavsif", "Description", "Описание"],
+  t_name: ["Test nomi", "Test title", "Название теста"],
+  q_ex_l: ["Yechim izohi", "Explanation", "Объяснение решения"],
   lf_bar_hint: ["bitta tilda yozing, qolgan ikkitasini tarjima qiling", "type in one language, translate into the other two", "пишите на одном языке, остальные два — перевод"],
 } as const satisfies Record<string, readonly [string, string, string]>;

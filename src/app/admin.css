@@ -316,3 +316,5 @@ tr.off{opacity:.55}
 .acc-id .role-b{display:inline-block}
 .date-f{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);font-weight:600}
 .ashell .toolbar .date-f input{min-width:0;width:auto}
+.save-bar{position:sticky;bottom:0;z-index:5;display:flex;justify-content:flex-end;gap:10px;padding:12px 0;margin-top:14px;background:linear-gradient(transparent,var(--bg) 35%)}
+form.settings .lf-bar{margin-top:6px}

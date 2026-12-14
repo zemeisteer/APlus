@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { resolveLocale } from "@/lib/locale";
 import { requireArea } from "@/lib/staff";
-import { LOCALES, type LText } from "@/lib/i18n";
+import { type LText } from "@/lib/i18n";
+import { aiEnabled } from "@/lib/ai";
+import { LangFields, TranslateBar } from "@/components/admin/LangFields";
 import { saveTest } from "@/actions/admin";
 
 export default async function TestEdit({ params }: { params: Promise<{ locale: string; id: string }> }) {
@@ -23,12 +25,7 @@ export default async function TestEdit({ params }: { params: Promise<{ locale: s
         <input type="hidden" name="id" value={test.id} />
         <input type="hidden" name="pickedSent" value="1" />
         <div className="form-grid">
-          {LOCALES.map((l) => (
-            <div className="field" key={l}>
-              <label htmlFor={`t-${l}`}>{t("t_title", l.toUpperCase())}</label>
-              <input id={`t-${l}`} name={`title_${l}`} type="text" defaultValue={title[l] ?? ""} />
-            </div>
-          ))}
+          <div className="field full"><LangFields prefix="title" id="t" label={t("t_name")} values={title} locale={locale} ai={aiEnabled()} maxLength={120} /></div>
           <div className="field">
             <label htmlFor="t-min">{t("t_min_classic")}</label>
             <input id="t-min" name="minutes" type="number" min={1} max={300} defaultValue={test.minutes} />

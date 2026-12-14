@@ -110,6 +110,7 @@ test("card transfer: student sends a receipt, admin approves it", async ({ brows
   const admin = await browser.newPage();
   await loginStaff(admin);
   await admin.goto("/en/admin/settings");
+  await admin.getByRole("tab", { name: "Payments" }).click();
   await admin.fill("#s-card", "8600 1234 5678 9012");
   await admin.fill("#s-ch", "A+ ACADEMY");
   await admin.click("form.settings button[type=submit]");

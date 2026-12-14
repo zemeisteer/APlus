@@ -108,7 +108,7 @@ test("question bank: image upload, math, CSV import", async ({ page }) => {
 test("admin edits a course, a test and settings", async ({ page }) => {
   await loginStaff(page);
   await page.goto("/en/admin/courses/new");
-  await page.fill("#c-n-uz", "IELTS Bridge");
+  await page.fill("#c-n-en", "IELTS Bridge");
   await page.fill("#c-t", "6.5");
   await page.click('main button:has-text("Save")');
   await expect(page).toHaveURL(/courses\?saved/);
@@ -139,6 +139,7 @@ test("content and brand changes show on public pages right away", async ({ page,
 
   await page.goto("/en/admin/settings");
   await page.fill("#s-name", "Brand Check Academy");
+  await page.getByRole("tab", { name: "Brand" }).click();
   await page.locator("#s-acc").fill("#22aa55");
   await page.click("form.settings button[type=submit]");
   await expect(page).toHaveURL(/saved=1/);
@@ -149,6 +150,7 @@ test("content and brand changes show on public pages right away", async ({ page,
   // Put the defaults back for the other tests.
   await page.goto("/en/admin/settings");
   await page.fill("#s-name", "A+ Academy");
+  await page.getByRole("tab", { name: "Brand" }).click();
   await page.check("input[name=reset_colors]");
   await page.click("form.settings button[type=submit]");
   await expect(page).toHaveURL(/saved=1/);

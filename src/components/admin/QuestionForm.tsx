@@ -2,7 +2,8 @@
 import { useActionState, useState } from "react";
 import Link from "next/link";
 import { noReset } from "@/components/noReset";
-import { getT, LOCALES, type Locale } from "@/lib/i18n";
+import { getT, type Locale } from "@/lib/i18n";
+import { LangFields } from "./LangFields";
 import { saveQuestion, type FormState } from "@/actions/admin";
 import { QImage } from "@/components/Rich";
 
@@ -11,7 +12,7 @@ type Q = {
   passage: string; stem: string; options: string[]; answer: string; explanation: Record<string, string>; imageId: string | null;
 };
 
-export function QuestionForm({ locale, q, tests }: { locale: Locale; q: Q | null; tests: { id: string; name: string }[] }) {
+export function QuestionForm({ locale, q, tests, ai = false }: { locale: Locale; q: Q | null; tests: { id: string; name: string }[]; ai?: boolean }) {
   const t = getT(locale);
   const [state, action, pending] = useActionState<FormState, FormData>(saveQuestion, {});
   const [type, setType] = useState<"MCQ" | "NUM">(q?.type ?? "MCQ");
@@ -91,12 +92,7 @@ export function QuestionForm({ locale, q, tests }: { locale: Locale; q: Q | null
             <input id="q-n" name="numans" type="text" defaultValue={q?.type === "NUM" ? q.answer : ""} placeholder="60, 0.75, 3/4" />
           </div>
         )}
-        {LOCALES.map((l) => (
-          <div className="field full" key={l}>
-            <label htmlFor={`q-ex-${l}`}>{t("q_ex", l.toUpperCase())}</label>
-            <textarea id={`q-ex-${l}`} name={`ex_${l}`} defaultValue={q?.explanation?.[l] ?? ""} style={{ minHeight: 64 }} />
-          </div>
-        ))}
+        <div className="field full"><LangFields prefix="ex" id="q-ex" label={t("q_ex_l")} values={q?.explanation ?? {}} locale={locale} ai={ai} multiline /></div>
         <p className="muted full" style={{ fontSize: 13, marginTop: -8 }}>{t("q_ex_hint")}</p>
         {!q && tests.length > 0 && (
           <div className="field full">

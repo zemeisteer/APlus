@@ -4,6 +4,7 @@ import { can, requireArea } from "@/lib/staff";
 import { resolveLocale } from "@/lib/locale";
 import { L } from "@/lib/i18n";
 import { QuestionForm } from "@/components/admin/QuestionForm";
+import { aiEnabled } from "@/lib/ai";
 
 export default async function QuestionEdit({ params }: { params: Promise<{ locale: string; id: string }> }) {
   const { locale, t } = await resolveLocale(params);
@@ -18,6 +19,7 @@ export default async function QuestionEdit({ params }: { params: Promise<{ local
       <div className="ahead"><h2>{q ? t("edit_q") : t("add_q")}</h2></div>
       <QuestionForm
         locale={locale}
+        ai={aiEnabled()}
         q={q ? { ...q, explanation: (q.explanation ?? {}) as Record<string, string> } : null}
         tests={tests.map((x) => ({ id: x.id, name: L(x.title, locale) }))}
       />
