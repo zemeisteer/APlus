@@ -11,8 +11,8 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ["@prisma/client", "pg", "bcryptjs"],
   experimental: {
-    // Question images and CSV imports are sent through server actions.
-    serverActions: { bodySizeLimit: "4mb" },
+    // Question images, spreadsheet imports and PDFs for the AI question extractor go through server actions.
+    serverActions: { bodySizeLimit: "25mb" },
   },
   async headers() {
     return [{ source: "/:path*", headers: security }];

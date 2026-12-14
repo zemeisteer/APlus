@@ -238,7 +238,12 @@ body.noscroll{overflow:hidden}
 .tcard-a.add:hover{border-color:var(--ink);color:var(--ink)}
 
 /* ---------- import ---------- */
-.imap{display:grid;grid-template-columns:minmax(160px,1fr) minmax(200px,1.3fr);gap:10px 16px;align-items:center}
+.imap{display:grid;gap:8px;max-width:720px;margin-bottom:6px}
+.imap-h,.imap-r{display:grid;grid-template-columns:minmax(140px,1fr) minmax(180px,1.3fr);gap:16px;align-items:center}
+.imap-h{font:700 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.imap-r>span{font-weight:600;font-size:14px}
+@media (max-width:560px){.imap-h{display:none}.imap-r{grid-template-columns:1fr;gap:4px}}
+.io-errors td{white-space:normal!important}
 .imap .req{color:var(--bad);font-size:12px;margin-left:6px}
 .prev-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px;max-height:340px}
 .prev-scroll table{font-size:13px}

@@ -34,7 +34,7 @@ export default async function Students({ params, searchParams }: { params: Promi
         </div>
         {office && (
           <div className="row">
-            <IoButtons kind="students" locale={locale} />
+            <IoButtons kind="students" locale={locale} query={new URLSearchParams({ ...(q ? { q } : {}), ...(g ? { g } : {}) }).toString()} />
             <StudentFormButton locale={locale} groups={groups} />
           </div>
         )}
