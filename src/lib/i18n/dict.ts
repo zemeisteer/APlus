@@ -1,5 +1,7 @@
 /* Translations: key -> [uz, en, ru]. Uzbek is Latin script only. Ported from the claude.ai demo. */
-export const DICT = {
+import { ADMIN_DICT } from "./dict-admin";
+
+const BASE = {
   nav_home: ["Bosh sahifa", "Home", "Главная"],
   nav_courses: ["Kurslar", "Courses", "Курсы"],
   nav_teachers: ["O‘qituvchilar", "Teachers", "Преподаватели"],
@@ -715,5 +717,8 @@ export const DICT = {
   calc_fail: ["Kalkulyatorni yuklab bo‘lmadi. Internetni tekshiring.", "The calculator could not load. Check your connection.", "Не удалось загрузить калькулятор. Проверьте подключение."],
   not_found: ["Sahifa topilmadi", "Page not found", "Страница не найдена"],
 } as const satisfies Record<string, readonly [string, string, string]>;
+
+/** Site and student keys plus the admin panel keys (kept in their own file). */
+export const DICT = { ...BASE, ...ADMIN_DICT };
 
 export type DictKey = keyof typeof DICT;

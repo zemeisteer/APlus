@@ -7,7 +7,8 @@ export type StudentRow = {
   name: string;
   phone: string;
   createdAt: Date;
-  groupId: string | null;
+  /** A student can be in several groups */
+  groupIds: string[];
   groupName: string;
   map: DayMap;
   ago: number | null;
@@ -23,11 +24,16 @@ export type StudentRow = {
 /** All students, or only those in the given groups (a teacher's scope). */
 export async function studentRows(scope: string[] | null = null): Promise<StudentRow[]> {
   const raw = await db.student.findMany({
-    where: scope === null ? {} : { groupId: { in: scope } },
+    where: scope === null ? {} : { groups: { some: { groupId: { in: scope } } } },
     orderBy: { createdAt: "asc" },
-    select: { id: true, name: true, phone: true, createdAt: true, groupId: true, group: { select: { name: true } } },
+    select: { id: true, name: true, phone: true, createdAt: true, groups: { select: { groupId: true, group: { select: { name: true } } }, orderBy: { createdAt: "asc" } } },
   });
-  const students = raw.map(({ group, ...s }) => ({ ...s, groupName: group?.name ?? "" }));
+  const students = raw.map(({ groups, ...s }) => ({
+    ...s,
+    // A teacher sees only their own groups of a student.
+    groupIds: groups.map((g) => g.groupId).filter((id) => scope === null || scope.includes(id)),
+    groupName: groups.filter((g) => scope === null || scope.includes(g.groupId)).map((g) => g.group.name).join(", "),
+  }));
   const [maps, last, attempts] = await Promise.all([
     loadDayMaps(null, 400),
     loadLastActive(),

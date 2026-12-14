@@ -1,12 +1,13 @@
 import { db } from "@/lib/db";
 import { resolveLocale } from "@/lib/locale";
-import { requireAdminRole } from "@/lib/staff";
+import { requireArea } from "@/lib/staff";
+import { TeacherAdmin } from "@/components/admin/TeacherAdmin";
 import { ArmButton } from "@/components/admin/controls";
-import { deleteResult, deleteTeacher, saveResult, saveTeacher } from "@/actions/admin";
+import { deleteResult, saveResult } from "@/actions/admin";
 
 export default async function Content({ params }: { params: Promise<{ locale: string }> }) {
   const { locale, t } = await resolveLocale(params);
-  await requireAdminRole(locale);
+  await requireArea(locale, "content");
   const [teachers, results] = await Promise.all([
     db.teacher.findMany({ orderBy: { sortOrder: "asc" } }),
     db.showcaseResult.findMany({ orderBy: { total: "desc" } }),
@@ -15,39 +16,12 @@ export default async function Content({ params }: { params: Promise<{ locale: st
     <>
       <div className="ahead"><h2>{t("ad_content")}</h2></div>
       <section className="panel" style={{ marginBottom: 22 }}>
-        <h3>{t("teachers_h")}</h3>
-        <div className="stack" style={{ gap: 10 }}>
-          {teachers.map((x) => (
-            <form key={x.id} action={saveTeacher} className="toolbar" style={{ margin: 0 }}>
-              <input type="hidden" name="locale" value={locale} />
-              <input type="hidden" name="id" value={x.id} />
-              <input type="text" name="name" defaultValue={x.name} aria-label={t("col_name")} />
-              <select name="role" defaultValue={x.role} aria-label={t("f_role")} style={{ minWidth: 0 }}>
-                <option value="math">Math</option>
-                <option value="rw">R&amp;W</option>
-              </select>
-              <input type="number" name="years" defaultValue={x.years} aria-label={t("f_years")} title={t("f_years")} style={{ minWidth: 0, width: 80 }} />
-              <input type="number" name="satScore" defaultValue={x.satScore} aria-label={t("f_sat")} title={t("f_sat")} style={{ minWidth: 0, width: 100 }} />
-              <input type="number" name="hue" defaultValue={x.hue} aria-label={t("f_hue")} title={t("f_hue")} style={{ minWidth: 0, width: 80 }} />
-              <input type="number" name="sortOrder" defaultValue={x.sortOrder} aria-label={t("f_order")} title={t("f_order")} style={{ minWidth: 0, width: 70 }} />
-              <button className="btn sm ghost" type="submit">{t("save")}</button>
-              <ArmButton action={deleteTeacher.bind(null, x.id, locale)} label={t("del")} locale={locale} />
-            </form>
-          ))}
-        </div>
-        <h4 className="sub">{t("add_teacher")}</h4>
-        <form action={saveTeacher} className="toolbar" style={{ margin: 0 }}>
-          <input type="hidden" name="locale" value={locale} />
-          <input type="text" name="name" placeholder={t("col_name")} aria-label={t("col_name")} required />
-          <select name="role" aria-label={t("f_role")} style={{ minWidth: 0 }}>
-            <option value="math">Math</option>
-            <option value="rw">R&amp;W</option>
-          </select>
-          <input type="number" name="years" placeholder={t("f_years")} aria-label={t("f_years")} style={{ minWidth: 0, width: 120 }} />
-          <input type="number" name="satScore" placeholder={t("f_sat")} aria-label={t("f_sat")} style={{ minWidth: 0, width: 110 }} />
-          <input type="number" name="hue" placeholder="0–360" aria-label={t("f_hue")} style={{ minWidth: 0, width: 90 }} />
-          <button className="btn sm" type="submit">{t("add_teacher")}</button>
-        </form>
+        <h3>{t("tch_card_h")}</h3>
+        <p className="muted" style={{ marginTop: 0 }}>{t("tch_lead_adm")}</p>
+        <TeacherAdmin
+          locale={locale}
+          items={teachers.map((x) => ({ id: x.id, name: x.name, role: x.role, years: x.years, satScore: x.satScore, students: x.students, hue: x.hue, sortOrder: x.sortOrder, photoId: x.photoId }))}
+        />
       </section>
       <section className="panel">
         <h3>{t("results_h")}</h3>
@@ -59,7 +33,7 @@ export default async function Content({ params }: { params: Promise<{ locale: st
                 <tr key={r.id}>
                   <td><b>{r.name}</b></td><td className="num">{r.year}</td><td className="num">{r.rw}</td><td className="num">{r.math}</td>
                   <td className="num mono"><b>{r.total}</b></td>
-                  <td><ArmButton action={deleteResult.bind(null, r.id, locale)} label={t("del")} locale={locale} /></td>
+                  <td><ArmButton action={deleteResult.bind(null, r.id, locale)} label={t("del")} locale={locale} confirm={`${t("confirm_del")} — ${r.name}`} /></td>
                 </tr>
               ))}
               {results.length === 0 && <tr><td colSpan={6} className="empty">{t("empty")}</td></tr>}

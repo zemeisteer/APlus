@@ -1,33 +1,47 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { requireAdmin } from "@/lib/auth";
 import { resolveLocale } from "@/lib/locale";
 import { AutoSelect } from "@/components/admin/AutoSelect";
-import { scopeGroupIds } from "@/lib/staff";
+import { isOffice, requireArea, scopeGroupIds } from "@/lib/staff";
 import { fdate } from "@/lib/i18n";
 import { formatPhone } from "@/lib/phone";
 import { matchesQuery, studentRows } from "@/lib/admin-stats";
-import { AddStudentForm } from "@/components/admin/controls";
+import { StudentFormButton } from "@/components/admin/StudentForm";
+import { IoButtons } from "@/components/admin/IoButtons";
 import { SttChip } from "../StatusChip";
 
 export default async function Students({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ q?: string; g?: string }> }) {
   const { locale, t } = await resolveLocale(params);
   const sp = await searchParams;
   const q = sp.q ?? "";
-  const me = await requireAdmin(locale);
+  const me = await requireArea(locale, "students");
+  const office = isOffice(me);
   const scope = await scopeGroupIds(me);
   const groups = await db.group.findMany({ where: scope === null ? {} : { id: { in: scope } }, orderBy: { name: "asc" }, select: { id: true, name: true } });
   const g = groups.some((x) => x.id === sp.g) ? sp.g! : sp.g === "none" && scope === null ? "none" : "";
-  const rows = (await studentRows(scope))
-    .filter((r) => (g === "" ? true : g === "none" ? !r.groupId : r.groupId === g))
+  const all = await studentRows(scope);
+  const rows = all
+    .filter((r) => (g === "" ? true : g === "none" ? r.groupIds.length === 0 : r.groupIds.includes(g)))
     .filter((r) => matchesQuery(q, r.name, r.phone, r.groupName))
     .reverse();
+  const filtered = q !== "" || g !== "";
   return (
     <>
-      <div className="ahead"><h2>{t("ad_students")}</h2></div>
-      {scope === null && <AddStudentForm locale={locale} groups={groups} />}
+      <div className="ahead">
+        <div>
+          <h2>{t("ad_students")}</h2>
+          <p className="sub-t">{t("stu_found").replace("{0}", String(rows.length))}</p>
+        </div>
+        {office && (
+          <div className="row">
+            <IoButtons kind="students" locale={locale} />
+            <StudentFormButton locale={locale} groups={groups} />
+          </div>
+        )}
+      </div>
       {scope !== null && scope.length === 0 && <div className="note">{t("grp_mine_none")}</div>}
       <form className="toolbar">
+        <input type="search" name="q" placeholder={t("search_ph")} defaultValue={q} aria-label={t("search")} className="grow" />
         {groups.length > 0 && (
           <AutoSelect name="g" defaultValue={g} aria-label={t("ad_groups")}>
             <option value="">{t("grp_all")}</option>
@@ -35,10 +49,11 @@ export default async function Students({ params, searchParams }: { params: Promi
             {scope === null && <option value="none">{t("grp_none")}</option>}
           </AutoSelect>
         )}
-        <input type="search" name="q" placeholder={t("search")} defaultValue={q} aria-label={t("search")} />
+        <button className="btn sm ghost" type="submit">{t("search")}</button>
+        {filtered && <Link className="btn sm text" href={`/${locale}/admin/students`}>✕</Link>}
       </form>
       <div className="tbl-wrap">
-        <table>
+        <table className="rt">
           <thead>
             <tr>
               <th>{t("col_name")}</th><th>{t("col_phone")}</th><th>{t("ad_groups")}</th><th>{t("joined")}</th><th>{t("col_status")}</th>
@@ -48,14 +63,14 @@ export default async function Students({ params, searchParams }: { params: Promi
           <tbody>
             {rows.map((s) => (
               <tr key={s.id}>
-                <td><b>{s.name}</b></td>
-                <td className="mono" style={{ whiteSpace: "nowrap" }}>{formatPhone(s.phone)}</td>
-                <td>{s.groupName || <span className="muted">—</span>}</td>
-                <td style={{ whiteSpace: "nowrap" }}>{fdate(s.createdAt, locale)}</td>
-                <td><SttChip s={s.status} locale={locale} /></td>
-                <td className="num">{s.attempts}</td>
-                <td className="num mono"><b>{s.best ?? "–"}</b></td>
-                <td><Link className="btn sm ghost" href={`/${locale}/admin/students/${s.id}`}>{t("open")}</Link></td>
+                <td className="rt-main"><Link href={`/${locale}/admin/students/${s.id}`}><b>{s.name}</b></Link></td>
+                <td data-l={t("col_phone")} className="mono nowrap">{formatPhone(s.phone)}</td>
+                <td data-l={t("ad_groups")}>{s.groupName || <span className="muted">—</span>}</td>
+                <td data-l={t("joined")} className="nowrap">{fdate(s.createdAt, locale)}</td>
+                <td data-l={t("col_status")}><SttChip s={s.status} locale={locale} /></td>
+                <td data-l={t("attempts")} className="num">{s.attempts}</td>
+                <td data-l={t("best_sc")} className="num mono"><b>{s.best ?? "–"}</b></td>
+                <td className="rt-act"><Link className="btn sm ghost" href={`/${locale}/admin/students/${s.id}`}>{t("open")}</Link></td>
               </tr>
             ))}
             {rows.length === 0 && <tr><td colSpan={8} className="empty">{t("empty")}</td></tr>}

@@ -9,7 +9,7 @@ export function AdminLoginForm({ locale }: { locale: Locale }) {
   const t = getT(locale);
   const [state, action, pending] = useActionState<FormState, FormData>(loginAdmin, {});
   return (
-    <form className="panel" onSubmit={noReset(action)} style={{ maxWidth: 420, margin: "26px 0 70px" }} noValidate>
+    <form onSubmit={noReset(action)} noValidate>
       <input type="hidden" name="locale" value={locale} />
       <div className="form-grid">
         <div className="field full">
@@ -21,7 +21,7 @@ export function AdminLoginForm({ locale }: { locale: Locale }) {
           <input id="ad-pw" name="password" type="password" autoComplete="current-password" required />
         </div>
         {state.error && <div className="err full" role="alert">{state.error}</div>}
-        <div className="full"><button className="btn" type="submit" disabled={pending}>{t("login_btn")}</button></div>
+        <div className="full"><button className="btn accent wide" type="submit" disabled={pending}>{t("login_btn")}</button></div>
         <p className="full" style={{ fontSize: 14, margin: 0 }}><Link href={`/${locale}/forgot?kind=staff`}>{t("fg_link")}</Link></p>
       </div>
     </form>

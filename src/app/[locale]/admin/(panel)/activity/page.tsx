@@ -1,9 +1,8 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { requireAdmin } from "@/lib/auth";
 import { resolveLocale } from "@/lib/locale";
 import { AutoSelect } from "@/components/admin/AutoSelect";
-import { scopeGroupIds } from "@/lib/staff";
+import { requireArea, scopeGroupIds } from "@/lib/staff";
 import { formatPhone } from "@/lib/phone";
 import { matchesQuery, studentRows } from "@/lib/admin-stats";
 import { loadCenterMap } from "@/lib/activity-db";
@@ -17,12 +16,12 @@ export default async function Activity({ params, searchParams }: { params: Promi
   const sp = await searchParams;
   const f = (FILTERS as readonly string[]).includes(sp.f ?? "") ? sp.f! : "all";
   const q = (sp.q ?? "").trim().toLowerCase();
-  const me = await requireAdmin(locale);
+  const me = await requireArea(locale, "activity");
   const scope = await scopeGroupIds(me);
   const groups = await db.group.findMany({ where: scope === null ? {} : { id: { in: scope } }, orderBy: { name: "asc" }, select: { id: true, name: true } });
   const g = groups.some((x) => x.id === sp.g) ? sp.g! : sp.g === "none" && scope === null ? "none" : "";
   const all = await studentRows(scope);
-  const rows = g === "" ? all : all.filter((r) => (g === "none" ? !r.groupId : r.groupId === g));
+  const rows = g === "" ? all : all.filter((r) => (g === "none" ? !r.groupIds.length : r.groupIds.includes(g)));
   const center = await loadCenterMap(300, scope === null && g === "" ? null : rows.map((r) => r.id));
   const kToday = rows.filter((r) => r.ago === 0).length;
   const kWeek = rows.filter((r) => r.ago !== null && r.ago <= 6).length;

@@ -2,7 +2,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath, updateTag } from "next/cache";
 import { PUBLIC_TAG } from "@/lib/public-data";
-import { SETTINGS_TAG } from "@/lib/settings";
+import { DEFAULT_SETTINGS, SETTINGS_TAG } from "@/lib/settings";
 import { headers } from "next/headers";
 import { z } from "zod";
 import { db } from "@/lib/db";
@@ -12,14 +12,15 @@ import { normalizePhone } from "@/lib/phone";
 import { parseNum } from "@/lib/scoring";
 import { parseQuestionCsv } from "@/lib/question-import";
 import { readImage } from "@/lib/images";
-import { audit, canSeeStudent, isAdminRole } from "@/lib/staff";
+import { parseDays, validTime } from "@/lib/schedule";
+import { audit, can, canSeeStudent, homePath, isAdminRole, isOffice, type Area } from "@/lib/staff";
 import {
   clearFailures, createSession, destroyAllSessions, destroySession, getAdmin, hashPassword,
   noteFailure, tempPassword, throttled, verifyPassword,
 } from "@/lib/auth";
 
 export type FormState = { error?: string; ok?: string };
-export type PwResult = { password?: string; error?: string; studentId?: string };
+export type PwResult = { password?: string; error?: string; studentId?: string; ok?: boolean };
 
 const loc = (fd: FormData): Locale => {
   const l = String(fd.get("locale"));
@@ -36,10 +37,22 @@ const fillL = (o: Record<string, string>) => {
   return Object.fromEntries(LOCALES.map((l) => [l, o[l] || any]));
 };
 
-/** Any signed-in, active staff member (administrator or teacher). */
+/** Any signed-in, active staff member. */
 async function staff() {
   const a = await getAdmin();
   if (!a) throw new Error("Not signed in");
+  return a;
+}
+/** Staff whose role includes this admin area (checked on the server for every action). */
+async function need(area: Area) {
+  const a = await staff();
+  if (!can(a, area)) throw new Error("Forbidden");
+  return a;
+}
+/** Administrators and managers: office work on students, groups and leads. */
+async function office() {
+  const a = await staff();
+  if (!isOffice(a)) throw new Error("Forbidden");
   return a;
 }
 /** Administrators only. */
@@ -71,10 +84,10 @@ export async function loginAdmin(_p: FormState, fd: FormData): Promise<FormState
     return { error: t("adm_err") };
   }
   clearFailures(key);
-  await db.admin.update({ where: { id: a.id }, data: { lastLoginAt: new Date() } });
+  await db.admin.update({ where: { id: a.id }, data: { prevLoginAt: a.lastLoginAt, lastLoginAt: new Date() } });
   await createSession("ADMIN", a.id);
   await audit(a, "login");
-  redirect(`/${locale}/admin${a.mustChangePassword ? "/account" : a.role === "ADMIN" ? "" : "/activity"}`);
+  redirect(`/${locale}/admin${a.mustChangePassword ? "/account" : homePath(a.role)}`);
 }
 
 export async function logoutAdmin(fd: FormData) {
@@ -85,24 +98,66 @@ export async function logoutAdmin(fd: FormData) {
 /* ---------- applications ---------- */
 
 const AppStatus = z.enum(["NEW", "CONTACTED", "ENROLLED", "DECLINED"]);
+const AppSource = z.enum(["WEBSITE", "PHONE", "INSTAGRAM", "TELEGRAM", "WALK_IN", "OTHER"]);
+const Grades = ["g9", "g10", "g11", "g_grad", "g_other"] as const;
+const Times = ["time_m", "time_a", "time_e"] as const;
 
 export async function setApplicationStatus(id: string, status: string, locale: string) {
-  const a = await admin();
+  const a = await need("applications");
   const app = await db.application.update({ where: { id }, data: { status: AppStatus.parse(status) } });
   await audit(a, "application.status", app.ref, app.status);
   refresh(locale);
 }
 
 export async function deleteApplication(id: string, locale: string) {
-  const a = await admin();
+  const a = await need("applications");
   const app = await db.application.delete({ where: { id } });
   await audit(a, "application.delete", app.ref, app.name);
   refresh(locale);
 }
 
+/** A lead that came by phone, Instagram, Telegram or in person, entered by staff. */
+export async function addApplication(_p: FormState, fd: FormData): Promise<FormState> {
+  const a = await need("applications");
+  const locale = loc(fd);
+  const t = getT(locale);
+  const name = str(fd, "name", 120);
+  const phone = normalizePhone(str(fd, "phone", 40));
+  if (name.length < 2) return { error: t("err_name") };
+  if (!phone) return { error: t("err_phone") };
+  const courseId = str(fd, "courseId", 40);
+  const course = courseId ? await db.course.findUnique({ where: { id: courseId }, select: { id: true } }) : null;
+  const ref = await db.$transaction(async (tx) => {
+    const s = await tx.settings.upsert({
+      where: { id: 1 },
+      create: { ...DEFAULT_SETTINGS, appCounter: DEFAULT_SETTINGS.appCounter + 1 },
+      update: { appCounter: { increment: 1 } },
+    });
+    const ref = "A-" + s.appCounter;
+    const existing = await tx.student.findUnique({ where: { phone }, select: { id: true } });
+    await tx.application.create({
+      data: {
+        ref, name, phone,
+        grade: z.enum(Grades).catch("g_other").parse(fd.get("grade")),
+        time: z.enum(Times).catch("time_a").parse(fd.get("time")),
+        source: AppSource.catch("PHONE").parse(fd.get("source")),
+        status: AppStatus.catch("NEW").parse(fd.get("status")),
+        note: str(fd, "note", 1000),
+        courseId: course?.id ?? null,
+        studentId: existing?.id ?? null,
+      },
+    });
+    return ref;
+  });
+  await audit(a, "application.create", ref, name);
+  refresh(locale);
+  return { ok: ref };
+}
+
 /** Create (or link) a student account for an application. Returns a temporary password for new accounts. */
 export async function applicationToStudent(id: string, locale: string): Promise<PwResult> {
-  const a = await admin();
+  const a = await need("applications");
+  if (!can(a, "students")) return { error: "Forbidden" };
   const app = await db.application.findUnique({ where: { id } });
   if (!app) return { error: "not found" };
   const existing = await db.student.findUnique({ where: { phone: app.phone } });
@@ -113,39 +168,76 @@ export async function applicationToStudent(id: string, locale: string): Promise<
   }
   const password = tempPassword();
   const s = await db.student.create({
-    data: { name: app.name, phone: app.phone, passwordHash: await hashPassword(password), mustChangePassword: true },
+    data: {
+      name: app.name, phone: app.phone, grade: app.grade, passwordHash: await hashPassword(password), mustChangePassword: true,
+      notes: app.note,
+    },
   });
   await db.application.updateMany({ where: { phone: app.phone }, data: { studentId: s.id } });
   await db.application.update({ where: { id }, data: { status: "ENROLLED" } });
   await audit(a, "student.create", s.name, `from ${app.ref}`);
   // No revalidation here: the page refreshes after the admin closes the password dialog.
-  void locale;
   return { password, studentId: s.id };
 }
 
 /* ---------- students ---------- */
 
-export async function addStudent(_p: PwResult, fd: FormData): Promise<PwResult> {
-  const a = await admin();
+const score = (fd: FormData, k: string): number | null => {
+  const raw = str(fd, k, 8);
+  if (!raw) return null;
+  const n = Math.round(Number(raw));
+  return Number.isFinite(n) && n >= 400 && n <= 1600 ? n : NaN;
+};
+
+/** Creates a student (returns a temporary password) or saves an existing one's details. */
+export async function saveStudent(_p: PwResult, fd: FormData): Promise<PwResult> {
+  const a = await office();
   const locale = loc(fd);
   const t = getT(locale);
+  const id = str(fd, "id", 40);
   const name = str(fd, "name", 120);
   const phone = normalizePhone(str(fd, "phone", 40));
   if (name.length < 2) return { error: t("err_name") };
   if (!phone) return { error: t("err_phone") };
-  if (await db.student.findUnique({ where: { phone } })) return { error: t("err_phone_taken") };
+  const parentRaw = str(fd, "parentPhone", 40);
+  const parentPhone = parentRaw ? normalizePhone(parentRaw) : "";
+  if (parentPhone === null) return { error: `${t("fld_parent_phone")}: ${t("err_phone")}` };
+  const placementScore = score(fd, "placementScore");
+  const target = score(fd, "targetScore");
+  if (Number.isNaN(placementScore) || Number.isNaN(target)) return { error: t("io_e_score") };
+  const other = await db.student.findUnique({ where: { phone }, select: { id: true } });
+  if (other && other.id !== id) return { error: t("err_phone_taken") };
+  const groupIds = (await db.group.findMany({ where: { id: { in: fd.getAll("groups").map(String) } }, select: { id: true } })).map((g) => g.id);
+  const data = {
+    name, phone, parentPhone,
+    school: str(fd, "school", 160),
+    grade: (Grades as readonly string[]).includes(str(fd, "grade")) ? str(fd, "grade") : "",
+    placementScore,
+    targetScore: target ?? 1400,
+    notes: str(fd, "notes", 2000),
+  };
+  if (id) {
+    const s = await db.student.update({ where: { id }, data });
+    await db.$transaction([
+      db.studentGroup.deleteMany({ where: { studentId: id, groupId: { notIn: groupIds } } }),
+      db.studentGroup.createMany({ data: groupIds.map((groupId) => ({ studentId: id, groupId })), skipDuplicates: true }),
+    ]);
+    await audit(a, "student.update", s.name);
+    refresh(locale);
+    return { ok: true, studentId: id };
+  }
   const password = tempPassword();
-  const s = await db.student.create({ data: { name, phone, passwordHash: await hashPassword(password), mustChangePassword: true } });
+  const s = await db.student.create({
+    data: { ...data, passwordHash: await hashPassword(password), mustChangePassword: true, groups: { create: groupIds.map((groupId) => ({ groupId })) } },
+  });
   await db.application.updateMany({ where: { phone, studentId: null }, data: { studentId: s.id } });
-  const groupId = str(fd, "groupId", 40);
-  if (groupId && (await db.group.findUnique({ where: { id: groupId } }))) await db.student.update({ where: { id: s.id }, data: { groupId } });
   await audit(a, "student.create", s.name);
   refresh(locale);
   return { password, studentId: s.id };
 }
 
 export async function resetStudentPassword(id: string, locale: string): Promise<PwResult> {
-  const a = await staff();
+  const a = await need("students");
   if (!(await canSeeStudent(a, id))) return { error: "Forbidden" };
   const password = tempPassword();
   const st = await db.student.update({ where: { id }, data: { passwordHash: await hashPassword(password), mustChangePassword: true } });
@@ -161,25 +253,25 @@ export async function deleteStudent(id: string, locale: string) {
   const st = await db.student.delete({ where: { id } });
   await audit(a, "student.delete", st.name, st.phone);
   refresh(locale);
-  redirect(`/${locale}/admin/students`);
+  redirect(`/${locale}/admin/students?deleted=1`);
 }
 
 /* ---------- courses ---------- */
 
 export async function saveCourse(fd: FormData) {
-  const a = await admin();
+  const a = await need("courses");
   const locale = loc(fd);
   const id = str(fd, "id", 40);
   const name = fillL(ltext(fd, "n", 120));
   if (!name.uz) redirect(`/${locale}/admin/courses/${id || "new"}?err=1`);
-  const days = fd.getAll("day").map(Number).filter((d) => d >= 0 && d <= 6);
+  const days = parseDays(fd.getAll("day"));
   const data = {
     name,
     desc: ltext(fd, "d", 1000),
     target: str(fd, "target", 40),
     months: Math.max(1, int(fd, "months", 1)),
     days: days.length ? days : [1, 3, 5],
-    time: /^\d{2}:\d{2}$/.test(str(fd, "time")) ? str(fd, "time") : "15:00",
+    time: validTime(str(fd, "time")) ? str(fd, "time") : "15:00",
     price: Math.max(0, int(fd, "price")),
     seats: Math.max(0, int(fd, "seats")),
     sortOrder: int(fd, "sortOrder"),
@@ -195,14 +287,14 @@ export async function saveCourse(fd: FormData) {
 }
 
 export async function setCourseActive(id: string, locale: string, active: boolean) {
-  await admin();
+  await need("courses");
   await db.course.update({ where: { id }, data: { active } });
   refreshPublic();
   refresh(locale);
 }
 
 export async function deleteCourse(id: string, locale: string) {
-  const a = await admin();
+  const a = await need("courses");
   const c = await db.course.delete({ where: { id } });
   refreshPublic();
   await audit(a, "course.delete", String((c.name as Record<string, string>)?.en ?? ""));
@@ -211,17 +303,24 @@ export async function deleteCourse(id: string, locale: string) {
 
 /* ---------- tests ---------- */
 
+const Diff = z.enum(["EASY", "MEDIUM", "HARD"]);
+
 export async function saveTest(fd: FormData) {
-  const a = await admin();
+  const a = await need("tests");
   const locale = loc(fd);
   const id = str(fd, "id", 40);
+  const useAll = fd.get("source") ? fd.get("source") === "bank" : fd.get("useAll") === "on";
+  const bankDifficulties = [...new Set(fd.getAll("bankDiff").map((d) => Diff.safeParse(d)).filter((r) => r.success).map((r) => r.data!))];
+  const bankTopics = [...new Set(fd.getAll("bankTopic").map((x) => String(x).trim().slice(0, 80)).filter(Boolean))];
   const test = await db.test.update({
     where: { id },
     data: {
       title: fillL(ltext(fd, "title", 120)),
       minutes: Math.max(1, Math.min(300, int(fd, "minutes", 30))),
       published: fd.get("published") === "on",
-      useAllQuestions: fd.get("useAll") === "on",
+      useAllQuestions: useAll,
+      bankDifficulties: bankDifficulties.length === 3 ? [] : bankDifficulties,
+      bankTopics,
       kind: fd.get("kind") === "PLACEMENT" ? "PLACEMENT" : "MOCK",
       modular: fd.get("modular") === "on",
       rwModuleSize: Math.max(1, Math.min(60, int(fd, "rwModuleSize", 27))),
@@ -231,8 +330,8 @@ export async function saveTest(fd: FormData) {
     },
   });
   const picked = fd.getAll("q").map(String);
-  if (fd.get("useAll") !== "on" && fd.get("pickedSent") === "1") {
-    const valid = await db.question.findMany({ where: { id: { in: picked } }, select: { id: true, section: true, createdAt: true }, orderBy: { createdAt: "asc" } });
+  if (!useAll && fd.get("pickedSent") === "1") {
+    const valid = await db.question.findMany({ where: { id: { in: picked }, draft: false }, select: { id: true, section: true, createdAt: true }, orderBy: { createdAt: "asc" } });
     const ordered = valid.filter((q) => q.section === "RW").concat(valid.filter((q) => q.section === "MATH"));
     await db.$transaction([
       db.testQuestion.deleteMany({ where: { testId: id } }),
@@ -245,7 +344,7 @@ export async function saveTest(fd: FormData) {
 }
 
 export async function createTest(fd: FormData) {
-  const a = await admin();
+  const a = await need("tests");
   const locale = loc(fd);
   const max = await db.test.aggregate({ _max: { sortOrder: true } });
   const test = await db.test.create({
@@ -266,7 +365,7 @@ export async function createTest(fd: FormData) {
 /* ---------- questions ---------- */
 
 export async function saveQuestion(_p: FormState, fd: FormData): Promise<FormState> {
-  const a = await staff();
+  const a = await need("questions");
   const locale = loc(fd);
   const t = getT(locale);
   const id = str(fd, "id", 40);
@@ -284,11 +383,15 @@ export async function saveQuestion(_p: FormState, fd: FormData): Promise<FormSta
     if (isNaN(parseNum(answer))) return { error: t("q_err") };
   }
   if (!stem) return { error: t("q_err") };
-  const difficulty = z.enum(["EASY", "MEDIUM", "HARD"]).catch("MEDIUM").parse(fd.get("difficulty"));
+  const topic = str(fd, "topic", 80);
+  if (!topic) return { error: t("q_topic_req") };
+  const difficulty = Diff.catch("MEDIUM").parse(fd.get("difficulty"));
   const data: Prisma.QuestionUncheckedUpdateInput & Prisma.QuestionUncheckedCreateInput = {
-    section, type, stem, options, answer, difficulty, topic: str(fd, "topic", 80),
+    section, type, stem, options, answer, difficulty, topic,
     passage: str(fd, "passage", 4000), explanation: fillL(ltext(fd, "ex", 2000)),
   };
+  // Saving a draft from its edit page also approves it.
+  if (fd.get("approve") === "1") data.draft = false;
   const file = fd.get("image");
   if (file instanceof File && file.size > 0) {
     const img = await readImage(file, 2 * 1024 * 1024);
@@ -300,8 +403,8 @@ export async function saveQuestion(_p: FormState, fd: FormData): Promise<FormSta
   if (id) await db.question.update({ where: { id }, data });
   else qid = (await db.question.create({ data })).id;
   await audit(a, id ? "question.update" : "question.create", qid, stem.slice(0, 80));
-  // Optionally add a new question to tests that use a hand-picked list (administrators only).
-  if (!id && isAdminRole(a)) {
+  // Optionally add a new question to tests that use a hand-picked list (staff who manage tests only).
+  if (!id && can(a, "tests")) {
     const add = fd.getAll("addTo").map(String);
     for (const testId of add) {
       const max = await db.testQuestion.aggregate({ where: { testId }, _max: { position: true } });
@@ -309,48 +412,81 @@ export async function saveQuestion(_p: FormState, fd: FormData): Promise<FormSta
     }
   }
   refresh(locale);
-  redirect(`/${locale}/admin/questions?saved=1`);
+  redirect(`/${locale}/admin/questions?saved=1${fd.get("back") === "drafts" ? "&s=drafts" : ""}`);
 }
 
 export async function setQuestionActive(id: string, active: boolean, locale: string) {
-  const a = await staff();
+  const a = await need("questions");
   await db.question.update({ where: { id }, data: { active } });
   await audit(a, active ? "question.restore" : "question.archive", id);
   refresh(locale);
 }
 
+/** Draft (AI-made) questions enter the bank only when staff approve them. */
+export async function approveQuestions(ids: string[], locale: string) {
+  const a = await need("questions");
+  const r = await db.question.updateMany({ where: { id: { in: ids.slice(0, 500) }, draft: true }, data: { draft: false } });
+  await audit(a, "question.approve", `${r.count}`);
+  refresh(locale);
+  return r.count;
+}
+
+export async function deleteDraft(id: string, locale: string) {
+  const a = await need("questions");
+  await db.question.deleteMany({ where: { id, draft: true } });
+  await audit(a, "question.draft_delete", id);
+  refresh(locale);
+}
+
 /* ---------- site content ---------- */
 
-export async function saveTeacher(fd: FormData) {
-  await admin();
+export async function saveTeacher(_p: FormState, fd: FormData): Promise<FormState> {
+  const a = await need("content");
   const locale = loc(fd);
+  const t = getT(locale);
   const id = str(fd, "id", 40);
+  const name = str(fd, "name", 120);
+  if (name.length < 2) return { error: t("err_name") };
+  const cur = id ? await db.teacher.findUnique({ where: { id } }) : null;
+  let photoId = cur?.photoId ?? null;
+  const file = fd.get("photo");
+  if (file instanceof File && file.size > 0) {
+    const img = await readImage(file, 2 * 1024 * 1024, false);
+    if (!img) return { error: t("err_img") };
+    photoId = (await db.asset.create({ data: { mime: img.mime, size: img.size, data: img.data } })).id;
+  } else if (fd.get("photo_rm") === "on") photoId = null;
   const data = {
-    name: str(fd, "name", 120),
+    name,
     role: fd.get("role") === "math" ? "math" : "rw",
-    years: Math.max(0, int(fd, "years")),
+    years: Math.max(0, Math.min(60, int(fd, "years"))),
     satScore: Math.max(400, Math.min(1600, int(fd, "satScore", 1400))),
+    students: Math.max(0, Math.min(100000, int(fd, "students"))),
     hue: Math.max(0, Math.min(360, int(fd, "hue", 200))),
     sortOrder: int(fd, "sortOrder"),
+    photoId,
     active: true,
   };
-  if (!data.name) return;
   if (id) await db.teacher.update({ where: { id }, data });
   else await db.teacher.create({ data });
+  if (cur?.photoId && cur.photoId !== photoId) await db.asset.deleteMany({ where: { id: cur.photoId } });
+  await audit(a, id ? "teacher.update" : "teacher.create", name);
   refreshPublic();
   refresh(locale);
   revalidatePath(`/${locale}`, "layout");
+  return { ok: t("toast_saved") };
 }
 
 export async function deleteTeacher(id: string, locale: string) {
-  await admin();
-  await db.teacher.delete({ where: { id } });
+  const a = await need("content");
+  const x = await db.teacher.delete({ where: { id } });
+  if (x.photoId) await db.asset.deleteMany({ where: { id: x.photoId } });
+  await audit(a, "teacher.delete", x.name);
   refreshPublic();
   refresh(locale);
 }
 
 export async function saveResult(fd: FormData) {
-  await admin();
+  await need("content");
   const locale = loc(fd);
   const rw = Math.max(200, Math.min(800, int(fd, "rw", 200)));
   const math = Math.max(200, Math.min(800, int(fd, "math", 200)));
@@ -362,7 +498,7 @@ export async function saveResult(fd: FormData) {
 }
 
 export async function deleteResult(id: string, locale: string) {
-  await admin();
+  await need("content");
   await db.showcaseResult.delete({ where: { id } });
   refreshPublic();
   refresh(locale);
@@ -373,9 +509,10 @@ export async function deleteResult(id: string, locale: string) {
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
 export async function saveSettings(fd: FormData) {
-  const a = await admin();
+  const a = await need("settings");
   const locale = loc(fd);
-  const back = (q: string) => redirect(`/${locale}/admin/settings?${q}`);
+  const tab = str(fd, "tab", 20).replace(/[^a-z]/g, "");
+  const back = (q: string) => redirect(`/${locale}/admin/settings?${q}${tab ? `&tab=${tab}` : ""}`);
   const cur = await db.settings.findUnique({ where: { id: 1 } });
   const reset = fd.get("reset_colors") === "on";
   const accentColor = reset ? "#F5B800" : str(fd, "accent", 7) || "#F5B800";
@@ -418,7 +555,7 @@ export async function saveSettings(fd: FormData) {
 export type ImportState = { error?: string; rows?: { row: number; msg: string }[] };
 
 export async function importQuestions(_p: ImportState, fd: FormData): Promise<ImportState> {
-  const a = await staff();
+  const a = await need("questions");
   const locale = loc(fd);
   const t = getT(locale);
   const file = fd.get("file");
@@ -427,10 +564,10 @@ export async function importQuestions(_p: ImportState, fd: FormData): Promise<Im
   const { questions, errors } = parseQuestionCsv(await file.text());
   if (errors.length) return { rows: errors.slice(0, 50) };
   if (!questions.length) return { error: t("imp_empty") };
-  const addTo = isAdminRole(a) ? fd.getAll("addTo").map(String).filter(Boolean) : [];
+  const addTo = can(a, "tests") ? fd.getAll("addTo").map(String).filter(Boolean) : [];
   await db.$transaction(async (tx) => {
     const ids: string[] = [];
-    for (const q of questions) ids.push((await tx.question.create({ data: q })).id);
+    for (const q of questions) ids.push((await tx.question.create({ data: { ...q, topic: q.topic || "General" } })).id);
     for (const testId of addTo) {
       const max = await tx.testQuestion.aggregate({ where: { testId }, _max: { position: true } });
       let pos = (max._max.position ?? -1) + 1;
@@ -445,16 +582,20 @@ export async function importQuestions(_p: ImportState, fd: FormData): Promise<Im
 /* ---------- groups ---------- */
 
 export async function saveGroup(fd: FormData) {
-  const a = await admin();
+  const a = await office();
   const locale = loc(fd);
   const id = str(fd, "id", 40);
   const name = str(fd, "name", 80);
   if (!name) redirect(`/${locale}/admin/groups${id ? "/" + id : ""}?err=1`);
   const courseId = str(fd, "courseId", 40) || null;
   const teacherId = str(fd, "teacherId", 40) || null;
+  const time = str(fd, "time", 5);
+  const endTime = str(fd, "endTime", 5);
   const data = {
     name,
-    schedule: str(fd, "schedule", 80),
+    days: parseDays(fd.getAll("day")),
+    time: validTime(time) ? time : "",
+    endTime: validTime(endTime) ? endTime : "",
     active: id ? fd.get("active") === "on" : true,
     courseId: courseId && (await db.course.findUnique({ where: { id: courseId } })) ? courseId : null,
     teacherId: teacherId && (await db.admin.findUnique({ where: { id: teacherId } })) ? teacherId : null,
@@ -466,37 +607,47 @@ export async function saveGroup(fd: FormData) {
 }
 
 export async function deleteGroup(id: string, locale: string) {
-  const a = await admin();
+  const a = await office();
   const g = await db.group.delete({ where: { id } });
   await audit(a, "group.delete", g.name);
   refresh(locale);
-  redirect(`/${locale}/admin/groups`);
+  redirect(`/${locale}/admin/groups?deleted=1`);
 }
 
-/** Put a student into a group, or take them out (groupId empty). */
-export async function setStudentGroup(fd: FormData) {
-  const a = await admin();
-  const locale = loc(fd);
-  const studentId = str(fd, "studentId", 40);
-  const groupId = str(fd, "groupId", 40) || null;
-  const g = groupId ? await db.group.findUnique({ where: { id: groupId } }) : null;
-  if (groupId && !g) return;
-  const s = await db.student.update({ where: { id: studentId }, data: { groupId } });
-  await audit(a, "student.group", s.name, g?.name ?? "—");
+/** Put students into a group (several at once). */
+export async function addToGroup(groupId: string, studentIds: string[], locale: string) {
+  const a = await office();
+  const g = await db.group.findUnique({ where: { id: groupId } });
+  if (!g) return 0;
+  const ok = await db.student.findMany({ where: { id: { in: studentIds.slice(0, 500) } }, select: { id: true, name: true } });
+  await db.studentGroup.createMany({ data: ok.map((s) => ({ studentId: s.id, groupId })), skipDuplicates: true });
+  for (const s of ok) await audit(a, "student.group", s.name, g.name);
+  refresh(locale);
+  return ok.length;
+}
+
+export async function removeFromGroup(groupId: string, studentId: string, locale: string) {
+  const a = await office();
+  const r = await db.studentGroup.deleteMany({ where: { groupId, studentId } });
+  if (r.count) {
+    const [s, g] = await Promise.all([db.student.findUnique({ where: { id: studentId } }), db.group.findUnique({ where: { id: groupId } })]);
+    await audit(a, "student.ungroup", s?.name ?? studentId, g?.name ?? groupId);
+  }
   refresh(locale);
 }
 
 /* ---------- staff accounts ---------- */
 
+const StaffRole = z.enum(["ADMIN", "MANAGER", "TEACHER"]);
 const activeAdmins = (exceptId: string) => db.admin.count({ where: { role: "ADMIN", active: true, id: { not: exceptId } } });
 
 export async function createStaff(_p: PwResult, fd: FormData): Promise<PwResult> {
-  const a = await admin();
+  const a = await need("staff");
   const locale = loc(fd);
   const t = getT(locale);
   const name = str(fd, "name", 120);
   const email = str(fd, "email", 200).toLowerCase();
-  const role = fd.get("role") === "ADMIN" ? "ADMIN" : "TEACHER";
+  const role = StaffRole.catch("TEACHER").parse(fd.get("role"));
   if (name.length < 2) return { error: t("err_name") };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: t("err_email") };
   if (await db.admin.findUnique({ where: { email } })) return { error: t("err_email_taken") };
@@ -508,7 +659,7 @@ export async function createStaff(_p: PwResult, fd: FormData): Promise<PwResult>
 }
 
 export async function resetStaffPassword(id: string, locale: string): Promise<PwResult> {
-  const a = await admin();
+  const a = await need("staff");
   const password = tempPassword();
   const s = await db.admin.update({ where: { id }, data: { passwordHash: await hashPassword(password), mustChangePassword: true } });
   await destroyAllSessions("ADMIN", id);
@@ -518,7 +669,7 @@ export async function resetStaffPassword(id: string, locale: string): Promise<Pw
 }
 
 export async function setStaffActive(id: string, locale: string, active: boolean) {
-  const a = await admin();
+  const a = await need("staff");
   if (id === a.id) return;
   const target = await db.admin.findUnique({ where: { id } });
   if (!target) return;
@@ -529,18 +680,38 @@ export async function setStaffActive(id: string, locale: string, active: boolean
   refresh(locale);
 }
 
-export async function setStaffRole(fd: FormData) {
-  const a = await admin();
-  const locale = loc(fd);
-  const id = str(fd, "id", 40);
-  const role = fd.get("role") === "ADMIN" ? "ADMIN" : "TEACHER";
-  if (id === a.id) return;
+export async function setStaffRole(id: string, roleRaw: string, locale: string): Promise<FormState> {
+  const a = await need("staff");
+  const t = getT(isLocale(locale) ? locale : "uz");
+  const role = StaffRole.parse(roleRaw);
+  if (id === a.id) return { error: "self" };
   const target = await db.admin.findUnique({ where: { id } });
-  if (!target || target.role === role) return;
-  if (role === "TEACHER" && (await activeAdmins(id)) === 0) return;
+  if (!target || target.role === role) return {};
+  if (target.role === "ADMIN" && (await activeAdmins(id)) === 0) return { error: t("err_last_admin") };
   await db.admin.update({ where: { id }, data: { role } });
+  // New rights apply on the next page load; their open pages are re-checked on the server anyway.
   await audit(a, "staff.role", target.email, role);
   refresh(locale);
+  return { ok: t("stf_role_saved") };
+}
+
+/* ---------- my account ---------- */
+
+/** A staff member changes their own name and email. */
+export async function updateMyProfile(_p: FormState, fd: FormData): Promise<FormState> {
+  const a = await staff();
+  const locale = loc(fd);
+  const t = getT(locale);
+  const name = str(fd, "name", 120);
+  const email = str(fd, "email", 200).toLowerCase();
+  if (name.length < 2) return { error: t("err_name") };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: t("err_email") };
+  const other = await db.admin.findUnique({ where: { email } });
+  if (other && other.id !== a.id) return { error: t("err_email_taken") };
+  await db.admin.update({ where: { id: a.id }, data: { name, email } });
+  await audit(a, "staff.profile", email, a.email !== email ? `was ${a.email}` : "");
+  refresh(locale);
+  return { ok: t("acc_saved_profile") };
 }
 
 /** A staff member changes their own password. */
@@ -558,5 +729,5 @@ export async function changeStaffPassword(_p: FormState, fd: FormData): Promise<
   await createSession("ADMIN", a.id);
   await audit(a, "staff.password_change");
   refresh(locale);
-  redirect(`/${locale}/admin?pw=1`);
+  redirect(`/${locale}/admin${homePath(a.role) || ""}?pw=1`);
 }

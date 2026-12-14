@@ -1,12 +1,13 @@
 import { db } from "@/lib/db";
 import { getAdmin } from "@/lib/auth";
+import { can } from "@/lib/staff";
 import { getT, isLocale, L } from "@/lib/i18n";
 import { matchesQuery } from "@/lib/admin-stats";
 
 export async function GET(req: Request, { params }: { params: Promise<{ locale: string }> }) {
   const a = await getAdmin();
   if (!a) return new Response("Unauthorized", { status: 401 });
-  if (a.role !== "ADMIN") return new Response("Forbidden", { status: 403 });
+  if (!can(a, "applications")) return new Response("Forbidden", { status: 403 });
   const { locale: l } = await params;
   const locale = isLocale(l) ? l : "uz";
   const t = getT(locale);

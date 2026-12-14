@@ -17,7 +17,7 @@ export default async function Payments({ params }: { params: Promise<{ locale: s
     db.payment.findMany({ where: { studentId: s.id }, orderBy: { createdAt: "desc" }, take: 100 }),
     db.course.findMany({ where: { active: true, price: { gt: 0 } }, orderBy: { sortOrder: "asc" } }),
     getSettings(),
-    s.groupId ? db.group.findUnique({ where: { id: s.groupId }, select: { courseId: true } }) : null,
+    db.group.findFirst({ where: { members: { some: { studentId: s.id } }, courseId: { not: null } }, select: { courseId: true } }),
   ]);
   const methods = enabledMethods(settings);
   const cname = new Map(courses.map((c) => [c.id, L(c.name, locale)]));

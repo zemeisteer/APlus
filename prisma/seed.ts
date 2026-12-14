@@ -43,6 +43,11 @@ const BANK: Q[] = [
     "Pifagor: 6² + 8² = 100, gipotenuza 10.", "Pythagoras: 6² + 8² = 100, so the hypotenuse is 10.", "Теорема Пифагора: 6² + 8² = 100, гипотенуза 10."],
 ];
 
+const TOPICS: Record<string, string> = {
+  rw1: "Words in context", rw2: "Subject-verb agreement", rw3: "Punctuation", rw4: "Transitions", rw5: "Central idea", rw6: "Inference", rw7: "Words in context",
+  m1: "Linear equations", m2: "Linear functions", m3: "Percentages", m4: "Quadratics", m5: "Systems of equations", m6: "Statistics", m7: "Geometry",
+};
+
 async function seedContent() {
   if (await db.settings.findUnique({ where: { id: 1 } })) {
     console.log("Content already seeded, skipping.");
@@ -66,10 +71,10 @@ async function seedContent() {
   await course(3, "SAT Math", { uz: "Faqat matematika bo‘limi: tezlik, tuzoqli savollar va grid-in masalalar.", en: "The math section only: speed, trap questions and grid-in problems.", ru: "Только раздел Math: скорость, ловушки и задачи с числовым ответом." }, "Math 750+", 2, [1, 3, 5], "18:30", 1100000, 5);
   await db.teacher.createMany({
     data: [
-      { name: "Dilnoza Karimova", role: "math", years: 7, satScore: 1560, hue: 48, sortOrder: 1 },
-      { name: "Jasur Rahimov", role: "rw", years: 5, satScore: 1540, hue: 200, sortOrder: 2 },
-      { name: "Malika Yusupova", role: "rw", years: 6, satScore: 1520, hue: 330, sortOrder: 3 },
-      { name: "Sardor Ismoilov", role: "math", years: 4, satScore: 1500, hue: 140, sortOrder: 4 },
+      { name: "Dilnoza Karimova", role: "math", years: 7, satScore: 1560, hue: 48, sortOrder: 1, students: 320 },
+      { name: "Jasur Rahimov", role: "rw", years: 5, satScore: 1540, hue: 200, sortOrder: 2, students: 210 },
+      { name: "Malika Yusupova", role: "rw", years: 6, satScore: 1520, hue: 330, sortOrder: 3, students: 260 },
+      { name: "Sardor Ismoilov", role: "math", years: 4, satScore: 1500, hue: 140, sortOrder: 4, students: 150 },
     ],
   });
   await db.showcaseResult.createMany({
@@ -83,7 +88,7 @@ async function seedContent() {
     const [key, section, type, passage, stem, options, answer, uz, en, ru] = BANK[i];
     const q = await db.question.create({
       data: {
-        section, type, passage, stem, options, answer, explanation: { uz, en, ru },
+        section, type, passage, stem, options, answer, explanation: { uz, en, ru }, topic: TOPICS[key] ?? "General",
         difficulty: (["EASY", "MEDIUM", "HARD"] as const)[i % 3],
         createdAt: new Date(Date.now() - (BANK.length - i) * 1000) },
     });
@@ -119,15 +124,17 @@ function rng(s: number) {
   };
 }
 
-const PROF = [
-  { name: "Demo Student", phone: "998901234567", join: 200, last: 0, p: 0.6, k: 1, force: 5, target: 1400 },
-  { name: "Madina T.", phone: "998911112233", join: 150, last: 2, p: 0.3, k: 0.8, force: 0, target: 1300 },
-  { name: "Bekzod S.", phone: "998933334455", join: 120, last: 12, p: 0.25, k: 0.7, force: 0, target: 1200 },
-  { name: "Nilufar A.", phone: "998944445566", join: 170, last: 0, p: 0.85, k: 1.2, force: 9, target: 1500 },
-  { name: "Javlon R.", phone: "998955556677", join: 140, last: 6, p: 0.45, k: 0.9, force: 0, target: 1400 },
-  { name: "Zarina K.", phone: "998966667788", join: 24, last: 1, p: 0.65, k: 0.9, force: 3, target: 1300 },
-  { name: "Otabek N.", phone: "998977778899", join: 190, last: 38, p: 0.5, k: 0.8, force: 0, target: 1200 },
-  { name: "Shahlo M.", phone: "998988889900", join: 90, last: 0, p: 0.55, k: 1, force: 2, target: 1450 },
+type Extra = { parentPhone: string; school: string; grade: string; placementScore: number | null; notes: string };
+const ex = (parentPhone: string, school: string, grade: string, placementScore: number | null, notes = ""): Extra => ({ parentPhone, school, grade, placementScore, notes });
+const PROF: { name: string; phone: string; join: number; last: number; p: number; k: number; force: number; target: number; extra: Extra }[] = [
+  { name: "Demo Student", phone: "998901234567", join: 200, last: 0, p: 0.6, k: 1, force: 5, target: 1400, extra: ex("998901230000", "Maktab № 110", "g11", 1080, "Math kuchli, R&W ustida ishlash kerak.") },
+  { name: "Madina T.", phone: "998911112233", join: 150, last: 2, p: 0.3, k: 0.8, force: 0, target: 1300, extra: ex("998911110000", "Prezident maktabi", "g10", 1150) },
+  { name: "Bekzod S.", phone: "998933334455", join: 120, last: 12, p: 0.25, k: 0.7, force: 0, target: 1200, extra: ex("", "Maktab № 21", "g11", 980, "Ota-onasi bilan bog‘lanish kerak.") },
+  { name: "Nilufar A.", phone: "998944445566", join: 170, last: 0, p: 0.85, k: 1.2, force: 9, target: 1500, extra: ex("998944440000", "Al-Xorazmiy maktabi", "g11", 1290) },
+  { name: "Javlon R.", phone: "998955556677", join: 140, last: 6, p: 0.45, k: 0.9, force: 0, target: 1400, extra: ex("998955550000", "Litsey № 2", "g10", 1100) },
+  { name: "Zarina K.", phone: "998966667788", join: 24, last: 1, p: 0.65, k: 0.9, force: 3, target: 1300, extra: ex("", "Maktab № 64", "g9", null) },
+  { name: "Otabek N.", phone: "998977778899", join: 190, last: 38, p: 0.5, k: 0.8, force: 0, target: 1200, extra: ex("998977770000", "", "g_grad", 1010) },
+  { name: "Shahlo M.", phone: "998988889900", join: 90, last: 0, p: 0.55, k: 1, force: 2, target: 1450, extra: ex("998988880000", "Maktab № 1", "g11", 1200, "Ikki guruhda: Math va R&W.") },
 ];
 const ATT: [number, "placement" | "mock", number, number, number, number, number, number][] = [
   [0, "placement", 28, 540, 2, 4, 1, 4], [0, "mock", 14, 1320, 4, 7, 3, 7], [0, "mock", 4, 1280, 5, 7, 5, 7],
@@ -156,13 +163,25 @@ async function seedDemo() {
   });
   const courseList = await db.course.findMany({ orderBy: { sortOrder: "asc" } });
   const groups = [
-    await db.group.create({ data: { name: "SAT-A1", schedule: "Du/Cho/Ju 17:00", courseId: courseList[1]?.id, teacherId: teacher.id } }),
-    await db.group.create({ data: { name: "PRE-B2", schedule: "Se/Pa/Sha 15:00", courseId: courseList[0]?.id } }),
+    await db.group.create({ data: { name: "SAT-A1", schedule: "Du/Chor/Ju 17:00", days: [1, 3, 5], time: "17:00", endTime: "18:30", courseId: courseList[1]?.id, teacherId: teacher.id } }),
+    await db.group.create({ data: { name: "PRE-B2", schedule: "Se/Pay/Sha 15:00", days: [2, 4, 6], time: "15:00", endTime: "16:30", courseId: courseList[0]?.id } }),
+    await db.group.create({ data: { name: "MATH-M1", days: [1, 3, 5], time: "18:30", endTime: "20:00", courseId: courseList[2]?.id } }),
   ];
+  // A demo manager (password demo-manager-1): applications, students, payments and groups only.
+  await db.admin.upsert({
+    where: { email: "manager@example.com" },
+    create: { email: "manager@example.com", name: "Demo Manager", role: "MANAGER", passwordHash: await bcrypt.hash("demo-manager-1", 10) },
+    update: {},
+  });
   for (let i = 0; i < PROF.length; i++) {
     const p = PROF[i];
     const s = await db.student.create({
-      data: { name: p.name, phone: p.phone, passwordHash: hash, targetScore: p.target, groupId: i < 4 ? groups[0].id : i < 7 ? groups[1].id : null, createdAt: new Date(Date.now() - p.join * DAY_MS) },
+      data: {
+        name: p.name, phone: p.phone, passwordHash: hash, targetScore: p.target, createdAt: new Date(Date.now() - p.join * DAY_MS),
+        ...p.extra,
+        // The last demo student takes two groups (SAT Math and R&W) to show several groups per student.
+        groups: { create: i < 4 ? [{ groupId: groups[0].id }] : i < 7 ? [{ groupId: groups[1].id }] : [{ groupId: groups[2].id }, { groupId: groups[1].id }] },
+      },
     });
     const r = rng(4242 + i * 97);
     const days: { studentId: string; day: Date; questions: number; correct: number; rwCount: number; rwCorrect: number; mathCount: number; mathCorrect: number; seconds: number }[] = [];
@@ -199,18 +218,18 @@ async function seedDemo() {
     }
   }
   const courses = await db.course.findMany({ orderBy: { sortOrder: "asc" } });
-  const apps: [string, string, string, number, string, string, number][] = [
-    ["Aziza Rahmonova", "998901112233", "g11", 1, "time_e", "NEW", 0.3],
-    ["Timur Aliyev", "998935556677", "g10", 0, "time_a", "NEW", 1.2],
-    ["Sevara Qodirova", "998977770099", "g_grad", 2, "time_m", "CONTACTED", 2.5],
-    ["Rustam Hasanov", "998909990011", "g11", 1, "time_e", "ENROLLED", 4],
-    ["Kamola Yoqubova", "998946665544", "g9", -1, "time_a", "DECLINED", 6],
+  const apps: [string, string, string, number, string, string, number, string][] = [
+    ["Aziza Rahmonova", "998901112233", "g11", 1, "time_e", "NEW", 0.3, "WEBSITE"],
+    ["Timur Aliyev", "998935556677", "g10", 0, "time_a", "NEW", 1.2, "INSTAGRAM"],
+    ["Sevara Qodirova", "998977770099", "g_grad", 2, "time_m", "CONTACTED", 2.5, "PHONE"],
+    ["Rustam Hasanov", "998909990011", "g11", 1, "time_e", "ENROLLED", 4, "WALK_IN"],
+    ["Kamola Yoqubova", "998946665544", "g9", -1, "time_a", "DECLINED", 6, "TELEGRAM"],
   ];
   let n = (await db.settings.findUnique({ where: { id: 1 } }))!.appCounter;
-  for (const [name, phone, grade, ci, time, status, ago] of apps) {
+  for (const [name, phone, grade, ci, time, status, ago, source] of apps) {
     n++;
     await db.application.create({
-      data: { ref: "A-" + n, name, phone, grade, time, status: status as "NEW", courseId: ci >= 0 ? courses[ci].id : null, createdAt: new Date(Date.now() - ago * DAY_MS) },
+      data: { ref: "A-" + n, name, phone, grade, time, status: status as "NEW", source: source as "WEBSITE", courseId: ci >= 0 ? courses[ci].id : null, createdAt: new Date(Date.now() - ago * DAY_MS) },
     });
   }
   await db.settings.update({ where: { id: 1 }, data: { appCounter: n } });

@@ -11,7 +11,7 @@ import { getSettings } from "@/lib/settings";
 import { clickUrl, enabledMethods, paymeUrl } from "@/lib/pay/config";
 import { announcePayment, emailPaymentResult, markPaid } from "@/lib/pay/paid";
 import { readImage } from "@/lib/images";
-import { audit } from "@/lib/staff";
+import { audit, can } from "@/lib/staff";
 
 export type PayState = { error?: string };
 
@@ -100,9 +100,10 @@ export async function uploadReceipt(_p: PayState, fd: FormData): Promise<PayStat
 
 /* ---------- staff ---------- */
 
+/** Administrators and managers (the "payments" area). */
 async function payAdmin() {
   const a = await getAdmin();
-  if (!a || a.role !== "ADMIN") throw new Error("Forbidden");
+  if (!a || !can(a, "payments")) throw new Error("Forbidden");
   return a;
 }
 
@@ -131,7 +132,7 @@ export async function rejectPayment(fd: FormData) {
 }
 
 /** Cash paid at the center, recorded by an administrator. */
-export async function addCashPayment(_p: PayState, fd: FormData): Promise<PayState> {
+export async function addCashPayment(_p: PayState, fd: FormData): Promise<PayState & { ok?: boolean }> {
   const a = await payAdmin();
   const locale = loc(fd);
   const t = getT(locale);
@@ -141,13 +142,20 @@ export async function addCashPayment(_p: PayState, fd: FormData): Promise<PaySta
   if (!student || !Number.isFinite(amount) || amount <= 0) return { error: t("pay_err_cash") };
   const course = await db.course.findUnique({ where: { id: String(fd.get("courseId") || "") } });
   const months = Math.max(1, Math.min(24, Math.round(Number(fd.get("months")) || 1)));
+  // The day the money was received (defaults to now); a date in the future is not accepted.
+  const dayRaw = String(fd.get("paidOn") || "");
+  let paidAt = new Date();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dayRaw)) {
+    const d = new Date(`${dayRaw}T12:00:00+05:00`);
+    if (!isNaN(d.getTime()) && d.getTime() <= Date.now() + 864e5) paidAt = d;
+  }
   const p = await db.payment.create({
     data: {
-      studentId, courseId: course?.id ?? null, months, amount, method: "CASH", status: "PAID", paidAt: new Date(),
+      studentId, courseId: course?.id ?? null, months, amount, method: "CASH", status: "PAID", paidAt,
       reviewedById: a.id, adminNote: String(fd.get("note") || "").trim().slice(0, 300),
     },
   });
   await audit(a, "payment.cash", `#${p.number}`, `${student.name} ${amount}`);
   revalidatePath(`/${locale}/admin`, "layout");
-  return {};
+  return { ok: true };
 }

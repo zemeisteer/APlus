@@ -3,10 +3,8 @@ import { connection } from "next/server";
 import { Unbounded, Onest, JetBrains_Mono } from "next/font/google";
 import { notFound } from "next/navigation";
 import "../globals.css";
-import { isLocale, LOCALES, getT, L } from "@/lib/i18n";
+import { isLocale, LOCALES, getT } from "@/lib/i18n";
 import { DEFAULT_SETTINGS, getSettings } from "@/lib/settings";
-import { Header } from "@/components/Header";
-import { Footer } from "@/components/Footer";
 
 // Every subset (Cyrillic included) is in the CSS and loads when a page needs it; only Latin is preloaded,
 // and the small monospace labels are not preloaded at all.
@@ -46,24 +44,13 @@ export default async function RootLayout({ children, params }: { children: React
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const s = await getSettings();
-  const t = getT(locale);
-  const ann = s.showAnnounce ? L(s.announce, locale) : "";
   const brand = brandCss(s.accentColor, s.inkColor);
+  // The public site (header, footer) and the admin panel (its own shell) add their chrome in their own layouts.
   return (
     <html lang={locale} className={`${display.variable} ${body.variable} ${mono.variable}`}>
       <body>
         {brand && <style>{brand}</style>}
-        {ann && (
-          <div className="announce">
-            <div className="wrap">
-              <span className="tag">{t("news")}</span>
-              <span>{ann}</span>
-            </div>
-          </div>
-        )}
-        <Header locale={locale} name={s.name} logoId={s.logoId} />
-        <main>{children}</main>
-        <Footer locale={locale} settings={s} />
+        {children}
       </body>
     </html>
   );

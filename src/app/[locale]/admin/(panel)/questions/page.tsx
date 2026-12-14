@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { resolveLocale } from "@/lib/locale";
+import { requireArea } from "@/lib/staff";
 import { answerLabel } from "@/lib/scoring";
 import { ArmButton, SavedNote } from "@/components/admin/controls";
 import { setQuestionActive } from "@/actions/admin";
@@ -9,6 +10,7 @@ const SECS = ["all", "RW", "MATH", "archived"] as const;
 
 export default async function Questions({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ saved?: string; s?: string; q?: string; imported?: string }> }) {
   const { locale, t } = await resolveLocale(params);
+  await requireArea(locale, "questions");
   const sp = await searchParams;
   const sec = (SECS as readonly string[]).includes(sp.s ?? "") ? sp.s! : "all";
   const q = (sp.q ?? "").trim();

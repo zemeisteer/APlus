@@ -1,5 +1,5 @@
 import { resolveLocale } from "@/lib/locale";
-import { requireAdminRole } from "@/lib/staff";
+import { requireArea } from "@/lib/staff";
 import { getSettings } from "@/lib/settings";
 import { LOCALES, type LText } from "@/lib/i18n";
 import { saveSettings } from "@/actions/admin";
@@ -10,7 +10,7 @@ import { mailConfigured } from "@/lib/mailer";
 
 export default async function Settings({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ saved?: string; err?: string }> }) {
   const { locale, t } = await resolveLocale(params);
-  await requireAdminRole(locale);
+  await requireArea(locale, "settings");
   const s = await getSettings();
   const sp = await searchParams;
   const addr = s.address as LText;

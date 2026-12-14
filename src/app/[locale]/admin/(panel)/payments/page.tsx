@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { resolveLocale } from "@/lib/locale";
-import { requireAdminRole } from "@/lib/staff";
+import { requireArea } from "@/lib/staff";
 import { fdate, L, money } from "@/lib/i18n";
 import { formatPhone } from "@/lib/phone";
 import { matchesQuery } from "@/lib/admin-stats";
@@ -15,7 +15,7 @@ const METH = ["CARD", "CLICK", "PAYME", "CASH"] as const;
 
 export default async function Payments({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ q?: string; s?: string; m?: string }> }) {
   const { locale, t } = await resolveLocale(params);
-  await requireAdminRole(locale);
+  await requireArea(locale, "payments");
   const sp = await searchParams;
   const status = (STAT as readonly string[]).includes(sp.s ?? "") ? (sp.s as (typeof STAT)[number]) : undefined;
   const method = (METH as readonly string[]).includes(sp.m ?? "") ? (sp.m as (typeof METH)[number]) : undefined;

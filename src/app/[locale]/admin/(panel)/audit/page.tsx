@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { resolveLocale } from "@/lib/locale";
-import { requireAdminRole } from "@/lib/staff";
+import { requireArea } from "@/lib/staff";
 
 export default async function Audit({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ who?: string }> }) {
   const { locale, t } = await resolveLocale(params);
-  await requireAdminRole(locale);
+  await requireArea(locale, "audit");
   const who = (await searchParams).who ?? "";
   const [staff, logs] = await Promise.all([
     db.admin.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),

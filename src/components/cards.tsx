@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getT, L, money, schedule, type Locale } from "@/lib/i18n";
 
 export type CourseRow = { id: string; name: unknown; desc: unknown; target: string; months: number; days: number[]; time: string; price: number; seats: number };
-export type TeacherRow = { id: string; name: string; role: string; years: number; satScore: number; hue: number };
+export type TeacherRow = { id: string; name: string; role: string; years: number; satScore: number; hue: number; photoId?: string | null; students?: number };
 
 export function CourseCard({ c, locale }: { c: CourseRow; locale: Locale }) {
   const t = getT(locale);
@@ -43,7 +43,12 @@ export function TeacherCard({ x, locale }: { x: TeacherRow; locale: Locale }) {
   return (
     <article className="card">
       <div className="tcard">
-        <div className="avatar" style={{ background: `hsl(${x.hue} 80% 76%)` }}>{ini}</div>
+        {x.photoId ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img className="avatar photo" src={`/api/assets/${x.photoId}`} alt="" width={56} height={56} loading="lazy" />
+        ) : (
+          <div className="avatar" style={{ background: `hsl(${x.hue} 80% 76%)` }}>{ini}</div>
+        )}
         <div>
           <h3 style={{ fontSize: 17 }}>{x.name}</h3>
           <span className="chip" style={{ marginTop: 6 }}>{t(x.role === "math" ? "role_math" : "role_rw")}</span>
@@ -53,6 +58,7 @@ export function TeacherCard({ x, locale }: { x: TeacherRow; locale: Locale }) {
         {t("exp", x.years)}
         <br />
         {t("sat_sc", x.satScore)}
+        {!!x.students && (<><br />{t("tch_students_n", x.students)}</>)}
       </p>
     </article>
   );

@@ -13,6 +13,8 @@ datasource db {
 
 enum StaffRole {
   ADMIN
+  /// Office manager: applications, students, payments and groups only
+  MANAGER
   TEACHER
 }
 
@@ -28,6 +30,8 @@ model Admin {
   mustChangePassword Boolean @default(false)
   createdAt    DateTime  @default(now())
   lastLoginAt  DateTime?
+  /// The sign-in before the current one, shown on the account page
+  prevLoginAt  DateTime?
 
   groups Group[]
   logs   AuditLog[]
@@ -38,14 +42,32 @@ model Group {
   name      String
   courseId  String?
   teacherId String?
-  /// Free text, e.g. "Mon/Wed/Fri 17:00"
+  /// Legacy free text, e.g. "Mon/Wed/Fri 17:00"; used only when days is empty
   schedule  String   @default("")
+  /// Lesson weekdays, 0 = Sunday ... 6 = Saturday
+  days      Int[]    @default([])
+  /// Lesson start and end, "HH:MM" ("" when not set)
+  time      String   @default("")
+  endTime   String   @default("")
   active    Boolean  @default(true)
   createdAt DateTime @default(now())
 
   course   Course?   @relation(fields: [courseId], references: [id], onDelete: SetNull)
   teacher  Admin?    @relation(fields: [teacherId], references: [id], onDelete: SetNull)
-  students Student[]
+  members  StudentGroup[]
+}
+
+/// A student can be in several groups (e.g. SAT Math and SAT R&W).
+model StudentGroup {
+  studentId String
+  groupId   String
+  createdAt DateTime @default(now())
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  group   Group   @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@id([studentId, groupId])
+  @@index([groupId])
 }
 
 model AuditLog {
@@ -88,11 +110,18 @@ model Student {
   /// Optional; once verified it can be used to recover the password
   email           String?   @unique
   emailVerifiedAt DateTime?
-  groupId      String?
+  /// Profile filled in by staff
+  parentPhone    String    @default("")
+  school         String    @default("")
+  /// g9 | g10 | g11 | g_grad | g_other ("" when unknown)
+  grade          String    @default("")
+  /// Placement / initial SAT score (400-1600)
+  placementScore Int?
+  notes          String    @default("")
   createdAt    DateTime  @default(now())
   lastLoginAt  DateTime?
 
-  group        Group?    @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  groups       StudentGroup[]
 
   attempts     Attempt[]
   payments     Payment[]
@@ -145,8 +174,11 @@ model Teacher {
   role      String
   years     Int
   satScore  Int
-  /// Avatar hue 0-360
+  /// Avatar hue 0-360 (used when there is no photo)
   hue       Int     @default(200)
+  photoId   String?
+  /// Students taught, shown on the public page (0 = hidden)
+  students  Int     @default(0)
   sortOrder Int     @default(0)
   active    Boolean @default(true)
 }
@@ -192,6 +224,10 @@ model Question {
   topic       String       @default("")
   imageId     String?
   active      Boolean      @default(true)
+  /// AI-made questions wait here until an admin approves them; drafts never reach tests or practice
+  draft       Boolean      @default(false)
+  /// Where a draft came from: "ai" (generated) or "pdf" (extracted); "" for hand-made
+  origin      String       @default("")
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
 
@@ -212,8 +248,11 @@ model Test {
   title     Json
   minutes   Int
   published Boolean  @default(true)
-  /// When true the test uses every active question in the bank
+  /// When true the test draws from the question bank (filtered by the two lists below) instead of a hand-picked list
   useAllQuestions Boolean @default(false)
+  /// Bank filters for useAllQuestions; empty = any
+  bankDifficulties Difficulty[] @default([])
+  bankTopics       String[]     @default([])
   /// Full SAT format: two adaptive modules per section, each with its own timer
   modular        Boolean @default(false)
   rwModuleSize   Int     @default(27)
@@ -308,6 +347,15 @@ model ActivityDay {
   @@index([day])
 }
 
+enum AppSource {
+  WEBSITE
+  PHONE
+  INSTAGRAM
+  TELEGRAM
+  WALK_IN
+  OTHER
+}
+
 enum ApplicationStatus {
   NEW
   CONTACTED
@@ -327,6 +375,8 @@ model Application {
   time      String
   note      String            @default("")
   status    ApplicationStatus @default(NEW)
+  /// How the lead came in; applications from the site form are WEBSITE
+  source    AppSource         @default(WEBSITE)
   createdAt DateTime          @default(now())
   studentId String?
 

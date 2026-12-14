@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
+import { can } from "@/lib/staff";
 import { resolveLocale } from "@/lib/locale";
 import { fdate, L, money } from "@/lib/i18n";
 import { studentRows } from "@/lib/admin-stats";
@@ -11,7 +12,7 @@ import { AppChip, SttChip, agoText } from "./StatusChip";
 export default async function Overview({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ pw?: string }> }) {
   const { locale, t } = await resolveLocale(params);
   const me = await requireAdmin(locale);
-  if (me.role !== "ADMIN") redirect(`/${locale}/admin/activity`);
+  if (!can(me, "overview")) redirect(`/${locale}/admin/activity`);
   const pwChanged = (await searchParams).pw === "1";
   const monthStart = new Date();
   monthStart.setDate(1);
