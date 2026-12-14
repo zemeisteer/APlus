@@ -113,7 +113,7 @@ export default async function Questions({
         <tbody>
           {rows.map((x) => (
             <tr key={x.id}>
-              <td data-l={t("col_sec")}>{x.section === "RW" ? "R&W" : "Math"} · {x.type === "MCQ" ? "A–D" : "123"}</td>
+              <td data-l={t("col_sec")} style={{ whiteSpace: "nowrap" }}>{x.section === "RW" ? "R&W" : "Math"} · {x.type === "MCQ" ? "A–D" : "123"}</td>
               <td data-l={t("q_diff")}><span className={`chip d-${x.difficulty.toLowerCase()}`}>{t(`d_${x.difficulty}`)}</span></td>
               <td data-l={t("q_topic")}>{x.topic || "—"}</td>
               <td className="rt-main" style={{ maxWidth: 440 }}>
