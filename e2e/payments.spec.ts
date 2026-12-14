@@ -142,7 +142,7 @@ test("card transfer: student sends a receipt, admin approves it", async ({ brows
   await expect(row).toBeVisible();
   expect((await admin.request.get(`/api/assets/${shot}`)).status()).toBe(200);
   await row.getByRole("button", { name: "Approve" }).click();
-  await row.getByRole("button", { name: "Sure?" }).click();
+  await admin.getByRole("alertdialog").getByRole("button", { name: "Approve" }).click();
   // Once approved it leaves the "being checked" list.
   await expect(admin.locator("tr", { hasText: "e2e transfer" })).toHaveCount(0);
   await admin.goto("/en/admin/payments");

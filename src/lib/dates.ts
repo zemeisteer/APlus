@@ -30,3 +30,12 @@ export function diffDays(a: string, b: string): number {
 export function weekday(key: string): number {
   return keyToDate(key).getUTCDay();
 }
+
+/** Inclusive day range in Tashkent time from two YYYY-MM-DD strings; null when neither is valid. */
+export function dayRange(from?: string, to?: string): { gte?: Date; lt?: Date } | null {
+  const ok = (s?: string) => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(new Date(`${s}T00:00:00+05:00`).getTime());
+  const r: { gte?: Date; lt?: Date } = {};
+  if (ok(from)) r.gte = new Date(`${from}T00:00:00+05:00`);
+  if (ok(to)) r.lt = new Date(new Date(`${to}T00:00:00+05:00`).getTime() + 864e5);
+  return r.gte || r.lt ? r : null;
+}

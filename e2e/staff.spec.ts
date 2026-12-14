@@ -19,20 +19,27 @@ test("a teacher sees only their own groups and no admin pages", async ({ page })
 test("admin creates a teacher, a group, and the audit log records it", async ({ page, browser }) => {
   await loginStaff(page);
   await page.goto("/en/admin/staff");
-  await page.fill("form.toolbar input[name=name]", "Kamola T.");
-  await page.fill("form.toolbar input[name=email]", "kamola@example.com");
-  await page.click("form.toolbar button[type=submit]");
+  await page.click('button:has-text("Add staff member")');
+  await page.fill("#st-name", "Kamola T.");
+  await page.fill("#st-email", "kamola@example.com");
+  await page.click(".modal button[type=submit]");
   const temp = (await page.locator(".pwbox").textContent())!.trim();
   expect(temp).toMatch(/^\w{3}-\w{3}-\w{3}$/);
   await page.click(".modal button");
 
   await page.goto("/en/admin/groups");
+  await page.click('button:has-text("New group")');
   await page.fill("#g-name", "SAT-C3");
   await page.selectOption("#g-teach", { label: "Kamola T." });
-  await page.click("main button[type=submit].accent");
+  await page.check('.modal input[name=day][value="1"]', { force: true });
+  await page.check('.modal input[name=day][value="3"]', { force: true });
+  await page.fill("#g-time", "17:00");
+  await page.click(".modal button[type=submit].accent");
   await expect(page).toHaveURL(/groups\/\w+\?saved/);
-  await page.selectOption("select[name=studentId]", { index: 1 });
-  await page.click('form.row button:has-text("+")');
+  await expect(page.locator(".sub-t")).toContainText("Mon/Wed 17:00");
+  await page.locator(".add-member input[role=combobox]").fill("a");
+  await page.locator(".cbx-list li[role=option]").first().click();
+  await page.click('.add-member button:has-text("Add")');
   await expect(page.locator("tbody tr")).toHaveCount(1);
 
   // The new teacher must replace the temporary password first.
@@ -54,7 +61,7 @@ test("admin creates a teacher, a group, and the audit log records it", async ({ 
   await page.goto("/en/admin/staff");
   const row = page.locator("tr", { hasText: "kamola@example.com" });
   await row.getByRole("button", { name: "Disable" }).click();
-  await row.getByRole("button").last().click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Disable" }).click();
   await expect(row.locator(".chip.bad")).toBeVisible();
   await k.goto("/en/admin/activity");
   await expect(k).toHaveURL(/\/admin\/login$/);
