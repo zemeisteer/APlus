@@ -175,6 +175,7 @@ body.noscroll{overflow:hidden}
 .seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:10px;overflow:hidden;background:var(--surface);flex:none}
 .seg a,.seg button{padding:7px 13px;font:600 13px var(--body);border:0;background:none;color:var(--muted);cursor:pointer;text-decoration:none;white-space:nowrap}
 .seg [aria-current=true],.seg [aria-pressed=true]{background:var(--ink);color:var(--on-ink)}
+.seg a.on{background:var(--ink);color:var(--on-ink)}
 
 /* ---------- multilingual fields ---------- */
 .lf{display:grid;gap:8px}
