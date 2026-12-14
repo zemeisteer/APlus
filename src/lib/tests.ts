@@ -7,16 +7,31 @@ import type { Prisma } from "@/generated/prisma/client";
 /** Accept saves this long after the deadline to absorb network latency. */
 export const GRACE_MS = 30_000;
 
-type TestRef = { id: string; useAllQuestions: boolean };
+type TestRef = { id: string; useAllQuestions: boolean; bankDifficulties?: ("EASY" | "MEDIUM" | "HARD")[]; bankTopics?: string[] };
 
-/** Active questions a test draws from, Reading & Writing first. */
+/** The bank filter of a test that draws from the question bank. Drafts never count. */
+export function bankWhere(test: Pick<TestRef, "bankDifficulties" | "bankTopics">): Prisma.QuestionWhereInput {
+  const diffs = test.bankDifficulties ?? [];
+  const topics = test.bankTopics ?? [];
+  return {
+    active: true,
+    draft: false,
+    ...(diffs.length ? { difficulty: { in: diffs } } : {}),
+    ...(topics.length ? { topic: { in: topics, mode: "insensitive" } } : {}),
+  };
+}
+
+/**
+ * Active, approved questions a test draws from, Reading & Writing first. Bank tests use the test's
+ * difficulty and topic filter; adaptive tests then pick module 2 by difficulty from this pool.
+ */
 export async function testPool(test: TestRef): Promise<PoolQ[]> {
   const select = { id: true, section: true, difficulty: true } as const;
   const qs = test.useAllQuestions
-    ? await db.question.findMany({ where: { active: true }, orderBy: { createdAt: "asc" }, select })
+    ? await db.question.findMany({ where: bankWhere(test), orderBy: { createdAt: "asc" }, select })
     : (
         await db.testQuestion.findMany({
-          where: { testId: test.id, question: { active: true } },
+          where: { testId: test.id, question: { active: true, draft: false } },
           orderBy: { position: "asc" },
           select: { question: { select } },
         })

@@ -10,9 +10,10 @@ import { QImage } from "@/components/Rich";
 type Q = {
   id: string; section: "RW" | "MATH"; type: "MCQ" | "NUM"; difficulty: "EASY" | "MEDIUM" | "HARD"; topic: string;
   passage: string; stem: string; options: string[]; answer: string; explanation: Record<string, string>; imageId: string | null;
+  draft?: boolean; origin?: string;
 };
 
-export function QuestionForm({ locale, q, tests, ai = false }: { locale: Locale; q: Q | null; tests: { id: string; name: string }[]; ai?: boolean }) {
+export function QuestionForm({ locale, q, tests, ai = false, topics = [] }: { locale: Locale; q: Q | null; tests: { id: string; name: string }[]; ai?: boolean; topics?: string[] }) {
   const t = getT(locale);
   const [state, action, pending] = useActionState<FormState, FormData>(saveQuestion, {});
   const [type, setType] = useState<"MCQ" | "NUM">(q?.type ?? "MCQ");
@@ -21,6 +22,14 @@ export function QuestionForm({ locale, q, tests, ai = false }: { locale: Locale;
     <form className="panel" onSubmit={noReset(action)} noValidate>
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="id" value={q?.id ?? ""} />
+      {q?.draft && (
+        <>
+          <input type="hidden" name="back" value="drafts" />
+          <div className="note" style={{ marginBottom: 16 }}>
+            <span className="chip warn">{t("q_draft")}{q.origin ? ` · ${q.origin === "pdf" ? t("q_origin_pdf") : t("q_origin_ai")}` : ""}</span> {t("q_draft_note")}
+          </div>
+        </>
+      )}
       <div className="form-grid">
         <div className="field">
           <label htmlFor="q-sec">{t("q_sec")}</label>
@@ -43,8 +52,9 @@ export function QuestionForm({ locale, q, tests, ai = false }: { locale: Locale;
           </select>
         </div>
         <div className="field">
-          <label htmlFor="q-topic">{t("q_topic")}</label>
-          <input id="q-topic" name="topic" type="text" maxLength={80} defaultValue={q?.topic ?? ""} placeholder="Algebra, Transitions…" />
+          <label htmlFor="q-topic">{t("q_topic")} *</label>
+          <input id="q-topic" name="topic" type="text" maxLength={80} required list="q-topics" defaultValue={q?.topic ?? ""} placeholder="Algebra, Transitions…" />
+          <datalist id="q-topics">{topics.map((x) => <option key={x} value={x} />)}</datalist>
         </div>
         <p className="muted full" style={{ fontSize: 13, margin: 0 }}>{t("q_math_hint")}</p>
         <div className="field full">
@@ -108,7 +118,14 @@ export function QuestionForm({ locale, q, tests, ai = false }: { locale: Locale;
       </div>
       <div className="row end" style={{ marginTop: 20 }}>
         <Link className="btn ghost" href={`/${locale}/admin/questions`}>{t("cancel")}</Link>
-        <button className="btn accent" type="submit" disabled={pending}>{t("save")}</button>
+        {q?.draft ? (
+          <>
+            <button className="btn" type="submit" disabled={pending}>{t("save")}</button>
+            <button className="btn accent" type="submit" name="approve" value="1" disabled={pending}>{t("save")} + {t("q_approve")}</button>
+          </>
+        ) : (
+          <button className="btn accent" type="submit" disabled={pending}>{t("save")}</button>
+        )}
       </div>
     </form>
   );

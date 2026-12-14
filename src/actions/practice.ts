@@ -11,7 +11,7 @@ export type PracticeFeedback = { correct: boolean; answer: string; explanation: 
 
 export async function nextPractice(section: "all" | "RW" | "MATH", exclude: string[]): Promise<PracticeQ | null> {
   if (!(await getStudent())) return null;
-  const base = { active: true, ...(section === "all" ? {} : { section }) };
+  const base = { active: true, draft: false, ...(section === "all" ? {} : { section }) };
   const ex = Array.isArray(exclude) ? exclude.slice(-200) : [];
   let where = { ...base, id: { notIn: ex } };
   let n = await db.question.count({ where });

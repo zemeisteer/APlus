@@ -1,8 +1,10 @@
 "use server";
+import { revalidatePath } from "next/cache";
 import { getAdmin } from "@/lib/auth";
-import { can } from "@/lib/staff";
-import { isLocale, type Locale } from "@/lib/i18n";
-import { AiError, aiEnabled, translateTexts } from "@/lib/ai";
+import { db } from "@/lib/db";
+import { audit, can } from "@/lib/staff";
+import { getT, isLocale, type Locale } from "@/lib/i18n";
+import { AiError, aiEnabled, extractQuestionsFromPdf, generateQuestions, translateTexts, type DraftQuestion } from "@/lib/ai";
 
 export type TranslateResult = { error?: string; result?: Record<string, Record<Locale, string>> };
 
@@ -19,5 +21,80 @@ export async function translateFields(texts: Record<string, string>, from: strin
   } catch (e) {
     console.error("translate failed", e);
     return { error: e instanceof AiError ? e.message : "failed" };
+  }
+}
+
+/* ---------- AI-made questions (always saved as drafts) ---------- */
+
+export type AiQState = { error?: string; created?: number };
+
+const SECTIONS = ["RW", "MATH"] as const;
+const LEVELS = ["EASY", "MEDIUM", "HARD"] as const;
+const pickOf = <T extends string>(list: readonly T[], v: FormDataEntryValue | null): T | undefined => list.find((x) => x === v);
+
+async function questionStaff() {
+  const a = await getAdmin();
+  if (!a || !can(a, "questions")) return null;
+  return a;
+}
+
+async function saveDrafts(list: DraftQuestion[], origin: "ai" | "pdf") {
+  if (!list.length) return 0;
+  const r = await db.question.createMany({
+    data: list.map((q) => ({
+      section: q.section, type: q.type, passage: q.passage, stem: q.stem, options: q.options, answer: q.answer,
+      difficulty: q.difficulty, topic: q.topic.slice(0, 80),
+      explanation: { en: q.explanation, uz: "", ru: "" },
+      draft: true, origin,
+    })),
+  });
+  return r.count;
+}
+
+function failText(e: unknown, locale: Locale) {
+  console.error("AI questions failed", e);
+  return getT(locale)("ai_fail", e instanceof AiError ? e.message : "error");
+}
+
+export async function generateDrafts(_p: AiQState, fd: FormData): Promise<AiQState> {
+  const locale: Locale = isLocale(String(fd.get("locale"))) ? (String(fd.get("locale")) as Locale) : "uz";
+  const t = getT(locale);
+  const a = await questionStaff();
+  if (!a) return { error: "Forbidden" };
+  if (!aiEnabled()) return { error: t("ai_off") };
+  const topic = String(fd.get("topic") ?? "").trim().slice(0, 120);
+  const section = pickOf(SECTIONS, fd.get("section"));
+  const difficulty = pickOf(LEVELS, fd.get("difficulty"));
+  const count = Math.max(1, Math.min(20, Number(fd.get("count")) || 5));
+  if (!topic || !section || !difficulty) return { error: t("q_topic_req") };
+  try {
+    const list = await generateQuestions({ topic, section, difficulty, count, extra: String(fd.get("extra") ?? "") });
+    const n = await saveDrafts(list, "ai");
+    await audit(a, "question.ai_generate", `${n}`, `${section} ${difficulty} ${topic}`);
+    revalidatePath(`/${locale}/admin/questions`);
+    return n ? { created: n } : { error: t("ai_none") };
+  } catch (e) {
+    return { error: failText(e, locale) };
+  }
+}
+
+export async function extractDrafts(_p: AiQState, fd: FormData): Promise<AiQState> {
+  const locale: Locale = isLocale(String(fd.get("locale"))) ? (String(fd.get("locale")) as Locale) : "uz";
+  const t = getT(locale);
+  const a = await questionStaff();
+  if (!a) return { error: "Forbidden" };
+  if (!aiEnabled()) return { error: t("ai_off") };
+  const file = fd.get("pdf");
+  if (!(file instanceof File) || !file.size || file.size > 20 * 1024 * 1024) return { error: t("ai_bad_pdf") };
+  const buf = Buffer.from(await file.arrayBuffer());
+  if (buf.subarray(0, 5).toString("latin1") !== "%PDF-") return { error: t("ai_bad_pdf") };
+  try {
+    const list = await extractQuestionsFromPdf(buf, { section: pickOf(SECTIONS, fd.get("section")), extra: String(fd.get("extra") ?? "") });
+    const n = await saveDrafts(list, "pdf");
+    await audit(a, "question.ai_pdf", `${n}`, file.name.slice(0, 100));
+    revalidatePath(`/${locale}/admin/questions`);
+    return n ? { created: n } : { error: t("ai_none") };
+  } catch (e) {
+    return { error: failText(e, locale) };
   }
 }

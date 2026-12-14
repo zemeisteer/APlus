@@ -5,7 +5,8 @@ import { resolveLocale } from "@/lib/locale";
 import { requireArea } from "@/lib/staff";
 import { type LText } from "@/lib/i18n";
 import { aiEnabled } from "@/lib/ai";
-import { LangFields, TranslateBar } from "@/components/admin/LangFields";
+import { LangFields } from "@/components/admin/LangFields";
+import { TestSource } from "@/components/admin/TestSource";
 import { saveTest } from "@/actions/admin";
 
 export default async function TestEdit({ params }: { params: Promise<{ locale: string; id: string }> }) {
@@ -14,7 +15,7 @@ export default async function TestEdit({ params }: { params: Promise<{ locale: s
   const { id } = await params;
   const test = await db.test.findUnique({ where: { id }, include: { questions: true } });
   if (!test) notFound();
-  const questions = await db.question.findMany({ where: { active: true }, orderBy: [{ section: "asc" }, { createdAt: "asc" }] });
+  const questions = await db.question.findMany({ where: { active: true, draft: false }, orderBy: [{ section: "asc" }, { createdAt: "asc" }], select: { id: true, section: true, difficulty: true, topic: true, stem: true } });
   const picked = new Set(test.questions.map((q) => q.questionId));
   const title = test.title as LText;
   return (
@@ -42,6 +43,7 @@ export default async function TestEdit({ params }: { params: Promise<{ locale: s
             <legend className="lbl" style={{ padding: "0 6px" }}>{t("t_modular_h")}</legend>
             <label className="row" style={{ gap: 10 }}><input type="checkbox" name="modular" defaultChecked={test.modular} /> {t("t_modular")}</label>
             <p className="muted" style={{ fontSize: 13 }}>{t("t_modular_hint")}</p>
+            <details className="explain"><summary>{t("t_adaptive_h")}</summary><p>{t("t_adaptive_txt")}</p></details>
             <div className="form-grid">
               <div className="field"><label htmlFor="t-rws">{t("t_rw_size")}</label><input id="t-rws" name="rwModuleSize" type="number" min={1} max={60} defaultValue={test.rwModuleSize} /></div>
               <div className="field"><label htmlFor="t-rwm">{t("t_rw_min")}</label><input id="t-rwm" name="rwModuleMin" type="number" min={1} max={120} defaultValue={test.rwModuleMin} /></div>
@@ -49,21 +51,16 @@ export default async function TestEdit({ params }: { params: Promise<{ locale: s
               <div className="field"><label htmlFor="t-mm">{t("t_m_min")}</label><input id="t-mm" name="mathModuleMin" type="number" min={1} max={120} defaultValue={test.mathModuleMin} /></div>
             </div>
           </fieldset>
-          <div className="field full"><label className="row" style={{ gap: 10 }}><input type="checkbox" name="useAll" defaultChecked={test.useAllQuestions} /> {t("t_use_all")}</label></div>
-          <div className="field full">
-            <span className="lbl">{t("t_pick")} ({picked.size})</span>
-            <span className="muted" style={{ fontSize: 13 }}>{t("t_pick_hint")}</span>
-            <div className="qpick">
-              {questions.map((q) => (
-                <label key={q.id}>
-                  <input type="checkbox" name="q" value={q.id} defaultChecked={picked.has(q.id)} />
-                  <span className="chip">{q.section === "RW" ? "R&W" : "Math"}</span>
-                  <span className="chip">{t(`d_${q.difficulty}`)}</span>
-                  <span>{q.stem.length > 140 ? q.stem.slice(0, 140) + "…" : q.stem}</span>
-                </label>
-              ))}
-            </div>
-          </div>
+          <TestSource
+            locale={locale}
+            bank={questions}
+            useAll={test.useAllQuestions}
+            diffs={test.bankDifficulties}
+            topics={test.bankTopics}
+            picked={[...picked]}
+            modular={test.modular}
+            sizes={{ RW: test.rwModuleSize, MATH: test.mathModuleSize }}
+          />
         </div>
         <div className="row end" style={{ marginTop: 20 }}>
           <Link className="btn ghost" href={`/${locale}/admin/tests`}>{t("cancel")}</Link>

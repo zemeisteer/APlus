@@ -94,6 +94,20 @@ async function seedContent() {
     });
     ids[key] = q.id;
   }
+  // Two AI-made drafts waiting for review (drafts never reach tests or practice).
+  await db.question.createMany({
+    data: [
+      {
+        section: "MATH", type: "MCQ", passage: "", stem: "If \\(3x - 7 = 11\\), what is the value of \\(x\\)?", options: ["4", "6", "18", "\\(\\frac{4}{3}\\)"], answer: "1",
+        explanation: { en: "Add 7 to both sides: 3x = 18, so x = 6.", uz: "", ru: "" }, topic: "Linear equations", difficulty: "EASY", draft: true, origin: "ai",
+      },
+      {
+        section: "RW", type: "MCQ", passage: "The museum's new wing, designed to let in natural light, ______ visitors to see the paintings as the artists did.",
+        stem: "Which choice completes the text so that it conforms to the conventions of Standard English?", options: ["allow", "allows", "allowing", "have allowed"], answer: "1",
+        explanation: { en: "The subject is the singular noun “wing”, so the verb must be “allows”.", uz: "", ru: "" }, topic: "Subject-verb agreement", difficulty: "MEDIUM", draft: true, origin: "pdf",
+      },
+    ],
+  });
   const placement = await db.test.create({
     data: { slug: "placement", kind: "PLACEMENT", sortOrder: 1, minutes: 12, title: { uz: "Placement test", en: "Placement test", ru: "Placement‑тест" } },
   });
