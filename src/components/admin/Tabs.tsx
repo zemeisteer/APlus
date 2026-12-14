@@ -10,7 +10,6 @@ export function Tabs({ tabs, initial, label }: { tabs: { id: string; label: stri
   useEffect(() => {
     const u = new URL(window.location.href);
     u.searchParams.set("tab", on);
-    u.searchParams.delete("saved");
     window.history.replaceState(null, "", u);
   }, [on]);
   return (

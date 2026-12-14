@@ -36,7 +36,11 @@ test("cabinet, practice and the test runner fit a phone screen", async ({ page }
 
 test("admin pages fit a phone screen", async ({ page }) => {
   await loginStaff(page);
-  for (const url of ["/en/admin", "/en/admin/activity", "/en/admin/students", "/en/admin/groups", "/en/admin/questions"]) {
+  for (const url of [
+    "/en/admin", "/en/admin/activity", "/en/admin/students", "/en/admin/groups", "/en/admin/questions",
+    "/en/admin/applications", "/en/admin/applications?view=board", "/en/admin/payments", "/en/admin/courses",
+    "/en/admin/settings", "/en/admin/staff", "/en/admin/content", "/en/admin/account", "/en/admin/students/import",
+  ]) {
     await page.goto(url);
     await noSideScroll(page);
   }

@@ -7,7 +7,8 @@ import { formatPhone } from "@/lib/phone";
 import { matchesQuery } from "@/lib/admin-stats";
 import { deleteApplication } from "@/actions/admin";
 import { ArmButton, MakeStudentButton, StatusSelect } from "@/components/admin/controls";
-import { AddApplicationButton, Board, SOURCES } from "@/components/admin/Applications";
+import { AddApplicationButton, Board } from "@/components/admin/Applications";
+import { SOURCES } from "@/lib/import-rules";
 import { IoButtons } from "@/components/admin/IoButtons";
 import { AutoSelect } from "@/components/admin/AutoSelect";
 

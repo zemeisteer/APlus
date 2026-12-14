@@ -8,7 +8,7 @@ import { noReset } from "@/components/noReset";
 import { Modal } from "./ui";
 import { toast } from "./feedback";
 
-export const SOURCES = ["WEBSITE", "PHONE", "INSTAGRAM", "TELEGRAM", "WALK_IN", "OTHER"] as const;
+import { SOURCES } from "@/lib/import-rules";
 const STAT = ["NEW", "CONTACTED", "ENROLLED", "DECLINED"] as const;
 type Status = (typeof STAT)[number];
 const GRADES = ["g9", "g10", "g11", "g_grad", "g_other"] as const;

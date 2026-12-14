@@ -84,7 +84,8 @@ test("question bank: image upload, math, CSV import", async ({ page }) => {
   await page.setInputFiles("#q-img", png);
   await page.click("main button[type=submit].accent");
   await expect(page).toHaveURL(/questions\?saved/);
-  const row = page.locator("tr", { hasText: "Quadratics" });
+  // The seed bank has another Quadratics question; ours is the one with the picture.
+  const row = page.locator("tr", { hasText: "Quadratics" }).filter({ hasText: "🖼" });
   await expect(row).toContainText("Hard");
   await row.getByRole("link", { name: "Edit" }).click();
   const src = await page.locator("img.qimg").getAttribute("src");
