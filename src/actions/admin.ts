@@ -14,10 +14,11 @@ import { readImage } from "@/lib/images";
 import { parseDays, validTime } from "@/lib/schedule";
 import { audit, can, canSeeStudent, homePath, isAdminRole, isOffice, type Area } from "@/lib/staff";
 import {
-  createSession, destroyAllSessions, destroySession, getAdmin, hashPassword,
+  createSession, destroyAllSessions, destroyOtherSessions, destroySession, getAdmin, hashPassword,
   tempPassword, verifyPassword,
 } from "@/lib/auth";
 import { clientIp, overLimit, resetLimit, type LimitName } from "@/lib/rate-limit";
+import { deviceLabel } from "@/lib/device";
 
 export type FormState = { error?: string; ok?: string };
 export type PwResult = { password?: string; error?: string; studentId?: string; ok?: boolean };
@@ -83,8 +84,8 @@ export async function loginAdmin(_p: FormState, fd: FormData): Promise<FormState
   // Success forgets this account's count, never the IP's.
   await resetLimit(...keys);
   await db.admin.update({ where: { id: a.id }, data: { prevLoginAt: a.lastLoginAt, lastLoginAt: new Date() } });
-  await createSession("ADMIN", a.id);
-  await audit(a, "login");
+  const where = await createSession("ADMIN", a.id);
+  await audit(a, "login", "", `${where.ip} · ${deviceLabel(where.userAgent)}`);
   redirect(`/${locale}/admin${a.mustChangePassword ? "/account" : homePath(a.role)}`);
 }
 
@@ -664,6 +665,35 @@ export async function resetStaffPassword(id: string, locale: string): Promise<Pw
   await audit(a, "staff.password_reset", s.email);
   refresh(locale);
   return { password, studentId: id };
+}
+
+/* ---------- sessions ---------- */
+
+/** Ends one of my own sessions (another device). */
+export async function endMySession(id: string, locale: string) {
+  const a = await staff();
+  await db.session.deleteMany({ where: { id, kind: "ADMIN", userId: a.id } });
+  await audit(a, "session.end");
+  refresh(locale);
+}
+
+/** Ends all my sessions except this one. */
+export async function endMyOtherSessions(locale: string) {
+  const a = await staff();
+  const n = await destroyOtherSessions("ADMIN", a.id);
+  await audit(a, "session.end_others", "", String(n));
+  refresh(locale);
+}
+
+/** An admin signs a staff member out on every device. */
+export async function endStaffSessions(id: string, locale: string) {
+  const a = await need("staff");
+  if (id === a.id) return;
+  const target = await db.admin.findUnique({ where: { id }, select: { email: true } });
+  if (!target) return;
+  await destroyAllSessions("ADMIN", id);
+  await audit(a, "staff.sign_out", target.email);
+  refresh(locale);
 }
 
 export async function setStaffActive(id: string, locale: string, active: boolean) {

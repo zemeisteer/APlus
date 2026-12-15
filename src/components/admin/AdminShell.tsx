@@ -87,6 +87,20 @@ export function AdminShell({
   const rest = path.replace(/^\/(uz|en|ru)(?=\/|$)/, "");
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [path]);
+  // While the panel is open and visible, keep the session alive; if it has ended, reload to the sign-in page.
+  useEffect(() => {
+    const ping = () => {
+      if (document.visibilityState !== "visible") return;
+      fetch("/api/admin/ping", { method: "POST" }).then((r) => r.status === 401 && location.reload(), () => {});
+    };
+    ping();
+    const id = setInterval(ping, 5 * 60_000);
+    document.addEventListener("visibilitychange", ping);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", ping);
+    };
+  }, []);
   useEffect(() => {
     document.body.classList.toggle("noscroll", open);
     return () => document.body.classList.remove("noscroll");

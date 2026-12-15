@@ -84,3 +84,30 @@ test("the application form drops instant posts and refuses links", async ({ page
   await expect(page.getByText("Links are not accepted")).toBeVisible();
   expect(await count()).toBe(before);
 });
+
+test("staff see their signed-in devices and can sign out the others", async ({ page, browser }) => {
+  const other = await (await browser.newContext({ userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1" })).newPage();
+  await loginStaff(other, DEMO_TEACHER.email, DEMO_TEACHER.password);
+  await loginStaff(page, DEMO_TEACHER.email, DEMO_TEACHER.password);
+  await page.goto("/en/admin/account");
+  await expect(page.locator(".ses-list li")).toHaveCount(2);
+  await expect(page.locator(".ses-list")).toContainText("Safari · iOS");
+  await page.getByRole("button", { name: "Sign out all other devices" }).click();
+  await page.locator(".modal").getByRole("button", { name: "Sign out all other devices" }).click();
+  await expect(page.locator(".ses-list li")).toHaveCount(1);
+  await other.goto("/en/admin/activity");
+  await expect(other).toHaveURL(/admin\/login/);
+  // The sign-in was written to the audit log with IP and device.
+  const detail = await withDb(async (c) => (await c.query(`SELECT detail FROM "AuditLog" WHERE action = 'login' ORDER BY "createdAt" DESC LIMIT 1`)).rows[0].detail);
+  expect(detail).toMatch(/·/);
+});
+
+test("the panel heartbeat extends a staff session; without one it is refused", async ({ page, request }) => {
+  expect((await request.post("/api/admin/ping")).status()).toBe(401);
+  await loginStaff(page, DEMO_TEACHER.email, DEMO_TEACHER.password);
+  const exp = () => withDb(async (c) => new Date((await c.query(`SELECT "expiresAt" FROM "Session" s JOIN "Admin" a ON a.id = s."userId" WHERE a.email = $1 ORDER BY s."createdAt" DESC LIMIT 1`, [DEMO_TEACHER.email])).rows[0].expiresAt).getTime());
+  await withDb((c) => c.query(`UPDATE "Session" SET "expiresAt" = now() + interval '1 hour' WHERE "userId" = (SELECT id FROM "Admin" WHERE email = $1)`, [DEMO_TEACHER.email]));
+  const before = await exp();
+  expect((await page.request.post("/api/admin/ping")).status()).toBe(204);
+  expect(await exp()).toBeGreaterThan(before + 10 * 3600_000);
+});

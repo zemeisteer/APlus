@@ -4,7 +4,7 @@ import { fdate } from "@/lib/i18n";
 import { requireArea, ROLES } from "@/lib/staff";
 import { ArmButton, ResetStaffPasswordButton } from "@/components/admin/controls";
 import { AddStaffButton, RoleSelect } from "@/components/admin/StaffControls";
-import { setStaffActive } from "@/actions/admin";
+import { endStaffSessions, setStaffActive } from "@/actions/admin";
 
 export default async function Staff({ params }: { params: Promise<{ locale: string }> }) {
   const { locale, t } = await resolveLocale(params);
@@ -50,6 +50,16 @@ export default async function Staff({ params }: { params: Promise<{ locale: stri
                     {!self && (
                       <div className="row">
                         <ResetStaffPasswordButton id={a.id} locale={locale} />
+                        {a.active && (
+                          <ArmButton
+                            action={endStaffSessions.bind(null, a.id, locale)}
+                            label={t("stf_sign_out")}
+                            locale={locale}
+                            cls="btn sm ghost"
+                            danger={false}
+                            confirm={`${a.name}: ${t("stf_sign_out_q")}`}
+                          />
+                        )}
                         <ArmButton
                           action={setStaffActive.bind(null, a.id, locale, !a.active)}
                           label={a.active ? t("stf_disable") : t("stf_enable")}

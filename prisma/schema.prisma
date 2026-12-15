@@ -143,6 +143,10 @@ model Session {
   userId    String
   expiresAt DateTime
   createdAt DateTime    @default(now())
+  /// Where and on what the session was opened, and when it was last used (updated at most every few minutes).
+  ip         String   @default("")
+  userAgent  String   @default("")
+  lastSeenAt DateTime @default(now())
 
   @@index([userId])
 }
