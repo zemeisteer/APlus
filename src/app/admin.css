@@ -370,3 +370,17 @@ form.settings .lf-bar{margin-top:6px}
 .score-split{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .score-split label{display:grid;gap:6px;font-size:13px;font-weight:600;color:var(--muted)}
 .tcard-a .chips{display:flex;gap:4px;flex-wrap:wrap}
+
+/* integration keys */
+.keygrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:16px}
+.keylist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.keyrow{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface)}
+.keyrow.open{border-color:var(--ink)}
+.keyrow-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.keyname{font-weight:700;font-size:13px}
+.keyval{color:var(--muted);font-size:13px}
+.keyupd{font-size:12px;flex-basis:100%;order:9}
+.keyrow-h .btn{margin-left:auto}
+.keyrow-f{display:grid;grid-template-columns:1fr 130px;gap:10px;margin-top:12px;align-items:end}
+.keyrow-f .row,.keyrow-f .err{grid-column:1/-1}
+@media (max-width:560px){.keygrid{grid-template-columns:1fr}.keyrow-f{grid-template-columns:1fr}}

@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { loadKeys } from "@/lib/keys";
 import { resolveLocale } from "@/lib/locale";
 import { requireArea } from "@/lib/staff";
 import { getSettings } from "@/lib/settings";
@@ -10,10 +12,12 @@ import { SavedNote } from "@/components/admin/controls";
 import { clickEnabled, formatCard, paymeEnabled } from "@/lib/pay/config";
 import { telegramConfigured } from "@/lib/telegram";
 import { mailConfigured } from "@/lib/mailer";
+import { key } from "@/lib/keys";
 
 export default async function Settings({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ saved?: string; err?: string; tab?: string }> }) {
   const { locale, t } = await resolveLocale(params);
   await requireArea(locale, "settings");
+  await loadKeys(true);
   const s = await getSettings();
   const sp = await searchParams;
   const addr = s.address as LText;
@@ -24,7 +28,7 @@ export default async function Settings({ params, searchParams }: { params: Promi
     ["Payme", paymeEnabled()],
     ["Telegram", telegramConfigured()],
     ["Email (SMTP)", mailConfigured()],
-    ["Desmos", !!process.env.DESMOS_API_KEY],
+    ["Desmos", !!key("DESMOS_API_KEY")],
     [`AI (${aiModel()})`, aiEnabled()],
   ];
   const ai = aiEnabled();
@@ -135,6 +139,7 @@ export default async function Settings({ params, searchParams }: { params: Promi
                       <li key={name}><span>{name}</span><span className={`chip ${on ? "good" : ""}`}>{t(on ? "int_on" : "int_off")}</span></li>
                     ))}
                   </ul>
+                  <Link className="btn accent" style={{ marginTop: 14 }} href={`/${locale}/admin/settings/keys`}>{t("key_manage")}</Link>
                 </section>
               ),
             },

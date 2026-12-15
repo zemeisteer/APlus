@@ -15,7 +15,7 @@ export default async function TestEdit({ params }: { params: Promise<{ locale: s
   const { id } = await params;
   const test = await db.test.findUnique({ where: { id }, include: { questions: true } });
   if (!test) notFound();
-  const questions = await db.question.findMany({ where: { active: true, draft: false }, orderBy: [{ section: "asc" }, { createdAt: "asc" }], select: { id: true, section: true, difficulty: true, topic: true, stem: true } });
+  const questions = await db.question.findMany({ where: { active: true, draft: false }, orderBy: [{ section: "asc" }, { createdAt: "asc" }], select: { id: true, section: true, difficulty: true, topic: true, stem: true, type: true, options: true, answer: true, imageId: true } });
   const picked = new Set(test.questions.map((q) => q.questionId));
   const title = test.title as LText;
   return (

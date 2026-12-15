@@ -3,7 +3,10 @@ import { useMemo, useState } from "react";
 import { getT, type Locale } from "@/lib/i18n";
 
 type Diff = "EASY" | "MEDIUM" | "HARD";
-export type BankQ = { id: string; section: "RW" | "MATH"; difficulty: Diff; topic: string; stem: string };
+export type BankQ = {
+  id: string; section: "RW" | "MATH"; difficulty: Diff; topic: string; stem: string;
+  type: "MCQ" | "NUM"; options: string[]; answer: string; imageId: string | null;
+};
 const DIFFS: Diff[] = ["EASY", "MEDIUM", "HARD"];
 const SEC = { RW: "R&W", MATH: "Math" } as const;
 
@@ -139,19 +142,36 @@ export function TestSource({
           {[...pick].filter((id) => !shown.some((x) => x.id === id)).map((id) => <input key={id} type="hidden" name="q" value={id} />)}
           <div className="qpick">
             {shown.map((x) => (
-              <label key={x.id}>
-                <input
-                  type="checkbox"
-                  name="q"
-                  value={x.id}
-                  checked={pick.has(x.id)}
-                  onChange={() => setPick((p) => { const n = new Set(p); if (n.has(x.id)) n.delete(x.id); else n.add(x.id); return n; })}
-                />
-                <span className="chip">{SEC[x.section]}</span>
-                <span className="chip">{t(`d_${x.difficulty}`)}</span>
-                {x.topic && <span className="chip">{x.topic}</span>}
-                <span>{x.stem.length > 140 ? x.stem.slice(0, 140) + "…" : x.stem}</span>
-              </label>
+              <div key={x.id} className={`qrow${pick.has(x.id) ? " on" : ""}`}>
+                <label>
+                  <input
+                    type="checkbox"
+                    name="q"
+                    value={x.id}
+                    checked={pick.has(x.id)}
+                    onChange={() => setPick((p) => { const n = new Set(p); if (n.has(x.id)) n.delete(x.id); else n.add(x.id); return n; })}
+                  />
+                  <span className="qrow-tags">
+                    <span className="chip">{SEC[x.section]}</span>
+                    <span className={`chip d-${x.difficulty.toLowerCase()}`}>{t(`d_${x.difficulty}`)}</span>
+                    {x.topic && <span className="chip">{x.topic}</span>}
+                    {x.imageId && <span className="chip" title={t("q_image")}>🖼</span>}
+                  </span>
+                  <span className="qrow-stem">{x.stem.length > 220 ? x.stem.slice(0, 220) + "…" : x.stem}</span>
+                </label>
+                {x.type === "MCQ" ? (
+                  <ol className="qrow-opts" type="A">
+                    {x.options.map((o, i) => (
+                      <li key={i} className={String(i) === x.answer ? "ok" : undefined}>
+                        {o.length > 90 ? o.slice(0, 90) + "…" : o}
+                        {String(i) === x.answer && <b aria-label={t("col_ans")}> ✓</b>}
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <p className="qrow-num">{t("col_ans")}: <b className="mono">{x.answer}</b></p>
+                )}
+              </div>
             ))}
             {shown.length === 0 && <p className="muted">{t("empty")}</p>}
           </div>

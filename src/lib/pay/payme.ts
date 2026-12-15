@@ -3,6 +3,7 @@ import { timingSafeEqual } from "node:crypto";
 import { db } from "../db";
 import { markPaid } from "./paid";
 import { PAYME_ACCOUNT } from "./config";
+import { key } from "@/lib/keys";
 
 /** Payme Merchant API (JSON-RPC 2.0). Amounts are in tiyin, times in ms. */
 export const TIMEOUT_MS = 12 * 3600_000;
@@ -31,9 +32,9 @@ class RpcError extends Error {
 
 export function paymeAuthOk(header: string | null) {
   if (!header?.startsWith("Basic ")) return false;
-  const want = Buffer.from(`Paycom:${process.env.PAYME_KEY || ""}`);
+  const want = Buffer.from(`Paycom:${key("PAYME_KEY") || ""}`);
   const got = Buffer.from(Buffer.from(header.slice(6), "base64").toString());
-  return want.length === got.length && timingSafeEqual(want, got) && !!process.env.PAYME_KEY;
+  return want.length === got.length && timingSafeEqual(want, got) && !!key("PAYME_KEY");
 }
 
 type Params = { id?: string; time?: number; amount?: number; account?: Record<string, unknown>; reason?: number; from?: number; to?: number };

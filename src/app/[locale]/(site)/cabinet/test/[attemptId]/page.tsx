@@ -9,6 +9,7 @@ import { answerLabel, hasAnswer, isCorrect } from "@/lib/scoring";
 import { modulesOf, openIds, syncAttempt } from "@/lib/tests";
 import { TestRunner } from "@/components/student/TestRunner";
 import { startTest } from "@/actions/test";
+import { key } from "@/lib/keys";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -49,7 +50,7 @@ export default async function TestPage({ params, searchParams }: { params: Promi
         serverNow={Date.now()}
         initialAnswers={answers}
         initialFlags={a.flags}
-        calcKey={process.env.DESMOS_API_KEY || undefined}
+        calcKey={key("DESMOS_API_KEY") || undefined}
       />
     );
   }

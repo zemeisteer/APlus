@@ -4,15 +4,17 @@ import type { BetaContentBlockParam, BetaMessage } from "@anthropic-ai/sdk/resou
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import * as z from "zod/v4";
 import { LOCALES, type Locale } from "./i18n";
+import { key } from "@/lib/keys";
 
 /**
  * Claude features of the admin panel: translating multilingual fields, writing SAT questions and pulling
- * questions out of a PDF. The key stays on the server (ANTHROPIC_API_KEY); without it these features are
+ * questions out of a PDF. The key stays on the server (ANTHROPIC_API_KEY, from the environment or saved encrypted in the
+ * admin panel); without it these features are
  * hidden, like Click and Payme without their keys.
  */
 
-export const aiEnabled = () => !!process.env.ANTHROPIC_API_KEY?.trim();
-export const aiModel = () => process.env.AI_MODEL?.trim() || "claude-opus-5-5";
+export const aiEnabled = () => !!key("ANTHROPIC_API_KEY")?.trim();
+export const aiModel = () => key("AI_MODEL")?.trim() || "claude-opus-5-5";
 
 /** Models that accept the server-side refusal fallback ("default" routing). */
 const FALLBACK_MODELS = new Set(["claude-opus-5-5", "claude-opus-5", "claude-fable-5-2", "claude-fable-5-1", "claude-sonnet-5-5"]);
@@ -23,11 +25,13 @@ let testClient: Client | null = null;
 export function setAiClientForTests(c: Client | null) {
   testClient = c;
 }
-let real: Anthropic | null = null;
+let real: { key: string; c: Anthropic } | null = null;
 function client(): Client {
   if (testClient) return testClient;
-  if (!real) real = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, maxRetries: 2, timeout: 10 * 60 * 1000 });
-  return real;
+  const apiKey = key("ANTHROPIC_API_KEY").trim();
+  // A key changed in the admin panel takes effect without a restart.
+  if (!real || real.key !== apiKey) real = { key: apiKey, c: new Anthropic({ apiKey, maxRetries: 2, timeout: 10 * 60 * 1000 }) };
+  return real.c;
 }
 
 export class AiError extends Error {}

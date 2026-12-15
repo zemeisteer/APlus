@@ -2,6 +2,7 @@ import "server-only";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { db } from "../db";
 import { markPaid } from "./paid";
+import { key } from "@/lib/keys";
 
 /**
  * Click SHOP API (Prepare / Complete). Click POSTs form fields; we answer JSON.
@@ -24,7 +25,7 @@ export function clickSign(p: ClickParams, secret: string, withPrepare: boolean) 
 }
 
 function signOk(p: ClickParams, withPrepare: boolean) {
-  const want = Buffer.from(clickSign(p, process.env.CLICK_SECRET_KEY || "", withPrepare));
+  const want = Buffer.from(clickSign(p, key("CLICK_SECRET_KEY") || "", withPrepare));
   const got = Buffer.from(String(p.sign_string || "").toLowerCase());
   return want.length === got.length && timingSafeEqual(want, got);
 }
@@ -49,7 +50,7 @@ export async function clickPrepare(p: ClickParams) {
   if (required.some((k) => !p[k])) return reply(p, CLICK.BAD_REQUEST);
   if (!signOk(p, false)) return reply(p, CLICK.SIGN);
   if (p.action !== "0") return reply(p, CLICK.ACTION);
-  if (p.service_id !== process.env.CLICK_SERVICE_ID) return reply(p, CLICK.BAD_REQUEST);
+  if (p.service_id !== key("CLICK_SERVICE_ID")) return reply(p, CLICK.BAD_REQUEST);
   const pay = await findPayment(p);
   if (!pay || pay.method !== "CLICK") return reply(p, CLICK.NOT_FOUND);
   if (pay.status === "PAID") return reply(p, CLICK.ALREADY_PAID);

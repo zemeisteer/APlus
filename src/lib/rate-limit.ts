@@ -14,6 +14,7 @@ export const LIMITS = {
   codeSendIp: [10, 15 * MIN],
   apply: [5, 15 * MIN],
   ai: [25, 15 * MIN], // per admin
+  keys: [10, 15 * MIN], // integration-key changes (each needs a 2FA code), per admin
 } as const satisfies Record<string, readonly [number, number]>;
 export type LimitName = keyof typeof LIMITS;
 

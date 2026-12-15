@@ -2,9 +2,11 @@ import { after } from "next/server";
 import { paymeEnabled } from "@/lib/pay/config";
 import { handlePayme } from "@/lib/pay/payme";
 import { announcePayment, emailPaymentResult } from "@/lib/pay/paid";
+import { loadKeys } from "@/lib/keys";
 
 // Payme expects HTTP 200 with a JSON-RPC body, errors included.
 export async function POST(req: Request) {
+  await loadKeys();
   if (!paymeEnabled()) return Response.json({ jsonrpc: "2.0", id: null, error: { code: -32504, message: "Payme is not configured" } });
   let body: unknown;
   try {

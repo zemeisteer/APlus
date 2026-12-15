@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { audit, can } from "@/lib/staff";
 import { getT, isLocale, type Locale } from "@/lib/i18n";
 import { AiError, aiEnabled, extractQuestionsFromPdf, generateQuestions, translateTexts, type DraftQuestion } from "@/lib/ai";
+import { loadKeys } from "@/lib/keys";
 
 export type TranslateResult = { error?: string; result?: Record<string, Record<Locale, string>> };
 
@@ -13,6 +14,7 @@ export type TranslateResult = { error?: string; result?: Record<string, Record<L
 export async function translateFields(texts: Record<string, string>, from: string): Promise<TranslateResult> {
   const a = await getAdmin();
   if (!a || !(["content", "courses", "tests", "questions", "settings"] as const).some((x) => can(a, x))) return { error: "Forbidden" };
+  await loadKeys();
   if (!aiEnabled()) return { error: "off" };
   if (!isLocale(from)) return { error: "Bad language" };
   if (await overLimit(["ai", a.id])) return { error: getT(from)("err_ai_many") };
@@ -63,6 +65,7 @@ export async function generateDrafts(_p: AiQState, fd: FormData): Promise<AiQSta
   const t = getT(locale);
   const a = await questionStaff();
   if (!a) return { error: "Forbidden" };
+  await loadKeys();
   if (!aiEnabled()) return { error: t("ai_off") };
   if (await overLimit(["ai", a.id])) return { error: t("err_ai_many") };
   const topic = String(fd.get("topic") ?? "").trim().slice(0, 120);
@@ -86,6 +89,7 @@ export async function extractDrafts(_p: AiQState, fd: FormData): Promise<AiQStat
   const t = getT(locale);
   const a = await questionStaff();
   if (!a) return { error: "Forbidden" };
+  await loadKeys();
   if (!aiEnabled()) return { error: t("ai_off") };
   if (await overLimit(["ai", a.id])) return { error: t("err_ai_many") };
   const file = fd.get("pdf");

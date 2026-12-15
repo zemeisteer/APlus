@@ -269,3 +269,22 @@ test("a foreign site gets no cross-origin access", async ({ request }) => {
   expect(get.headers()["access-control-allow-origin"]).toBeUndefined();
   expect(get.headers()["access-control-allow-credentials"]).toBeUndefined();
 });
+
+test("integration keys: teachers get a 404, an admin without 2FA cannot change them, and nothing is stored in plain text", async ({ page, browser }) => {
+  await loginStaff(page, DEMO_TEACHER.email, DEMO_TEACHER.password);
+  const r = await page.goto("/uz/admin/settings/keys");
+  expect(r?.status()).toBe(404);
+
+  const ctx = await browser.newContext();
+  const admin = await ctx.newPage();
+  await loginStaff(admin);
+  await admin.goto("/uz/admin/settings/keys");
+  await expect(admin.getByRole("heading", { name: "Integratsiya kalitlari" })).toBeVisible();
+  // The e2e admin has no 2FA: the page says so and offers no way to change a key.
+  await expect(admin.getByText("ikki bosqichli kirish (2FA) yoqilgan bo‘lishi kerak")).toBeVisible();
+  await expect(admin.getByRole("button", { name: /Kiritish|Almashtirish/ })).toHaveCount(0);
+  // No key is ever written unencrypted.
+  const plain = await withDb(async (c) => (await c.query(`SELECT count(*)::int AS n FROM "IntegrationKey" WHERE value NOT LIKE '%.%.%'`)).rows[0].n);
+  expect(plain).toBe(0);
+  await ctx.close();
+});

@@ -4,6 +4,7 @@ import { resolveLocale } from "@/lib/locale";
 import { dayKey, keyToDate } from "@/lib/dates";
 import { getT, isLocale } from "@/lib/i18n";
 import { Practice } from "@/components/student/Practice";
+import { key } from "@/lib/keys";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -22,7 +23,7 @@ export default async function PracticePage({ params }: { params: Promise<{ local
         </div>
         <p>{t("pr_lead")}</p>
       </div>
-      <Practice locale={locale} initialToday={today?.questions ?? 0} calcKey={process.env.DESMOS_API_KEY || undefined} />
+      <Practice locale={locale} initialToday={today?.questions ?? 0} calcKey={key("DESMOS_API_KEY") || undefined} />
     </div>
   );
 }

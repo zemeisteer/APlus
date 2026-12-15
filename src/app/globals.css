@@ -537,3 +537,14 @@ input.is-bad,input[aria-invalid=true]{border-color:var(--bad)!important}
 .res-stat.hot span{color:#2a3350}
 @media (max-width:980px){.res-layout{grid-template-columns:minmax(0,1fr)}.res-side{position:static;grid-template-columns:repeat(2,minmax(0,1fr));order:-1;margin-top:16px}.res-side .btn{grid-column:1/-1}}
 @media (max-width:620px){.rrow.has-cert{grid-template-columns:1fr auto auto}}
+
+/* test question picker: each row shows the options and the right answer */
+.qpick .qrow{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:10px 12px;display:grid;gap:8px}
+.qpick .qrow.on{border-color:var(--ink);background:var(--surface-2);box-shadow:inset 4px 0 0 var(--accent)}
+.qpick .qrow label{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:start;border:0;padding:0;background:none;cursor:pointer;font-size:14px}
+.qrow-tags{display:flex;gap:4px;flex-wrap:wrap}
+.qrow-stem{grid-column:2;line-height:1.45}
+.qrow-opts{margin:0 0 0 30px;padding-left:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:2px 18px;font-size:13px;color:var(--muted)}
+.qrow-opts li.ok{color:var(--good);font-weight:700}
+.qrow-num{margin:0 0 0 30px;font-size:13px;color:var(--muted)}
+.qrow-num b{color:var(--good)}
