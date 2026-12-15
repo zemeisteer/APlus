@@ -10,11 +10,13 @@ import { ArmButton, MakeStudentButton, StatusSelect } from "@/components/admin/c
 import { AddApplicationButton, Board } from "@/components/admin/Applications";
 import { SOURCES } from "@/lib/import-rules";
 import { IoButtons } from "@/components/admin/IoButtons";
-import { AutoSelect } from "@/components/admin/AutoSelect";
+import { AutoSelect, LiveSearch } from "@/components/admin/AutoSelect";
+import { PagerLinks } from "@/components/admin/PagerLinks";
+import { pageHref, paginate } from "@/lib/paging";
 
 const STAT = ["NEW", "CONTACTED", "ENROLLED", "DECLINED"] as const;
 
-export default async function Applications({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ q?: string; s?: string; src?: string; view?: string }> }) {
+export default async function Applications({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ q?: string; s?: string; src?: string; view?: string; page?: string }> }) {
   const { locale, t } = await resolveLocale(params);
   const me = await requireArea(locale, "applications");
   const sp = await searchParams;
@@ -30,6 +32,7 @@ export default async function Applications({ params, searchParams }: { params: P
     db.course.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }),
   ]);
   const rows = all.filter((a) => matchesQuery(sp.q ?? "", a.name, a.phone, a.ref));
+  const pg = paginate(rows, sp.page, 25);
   const keep = (extra: Record<string, string>) => {
     const p = new URLSearchParams({ ...(sp.q ? { q: sp.q } : {}), ...(status ? { s: status } : {}), ...(source ? { src: source } : {}), ...extra });
     const s = p.toString();
@@ -54,7 +57,7 @@ export default async function Applications({ params, searchParams }: { params: P
       </div>
       <form className="toolbar">
         {board && <input type="hidden" name="view" value="board" />}
-        <input type="search" name="q" placeholder={t("search_ph")} defaultValue={sp.q ?? ""} aria-label={t("search")} className="grow" />
+        <LiveSearch name="q" placeholder={t("search_ph")} defaultValue={sp.q ?? ""} aria-label={t("search")} className="grow" />
         {!board && (
           <AutoSelect name="s" defaultValue={status ?? ""} aria-label={t("col_status")}>
             <option value="">{t("all_status")}</option>
@@ -65,12 +68,11 @@ export default async function Applications({ params, searchParams }: { params: P
           <option value="">{t("all_sources")}</option>
           {SOURCES.map((s) => <option key={s} value={s}>{t(`src_${s}`)}</option>)}
         </AutoSelect>
-        <button className="btn sm ghost" type="submit">{t("filter")}</button>
       </form>
       {board ? (
         <Board
           locale={locale}
-          cards={rows.map((a) => ({
+          cards={pg.rows.map((a) => ({
             id: a.id, ref: a.ref, name: a.name, phone: a.phone, phoneText: formatPhone(a.phone),
             course: a.course ? L(a.course.name, locale) : t("c_unsure"), source: a.source,
             date: fdate(a.createdAt, locale), status: a.status, note: a.note, studentId: a.studentId,
@@ -115,6 +117,9 @@ export default async function Applications({ params, searchParams }: { params: P
             </tbody>
           </table>
         </div>
+      )}
+      {!board && (
+        <PagerLinks {...pg} locale={locale} href={(n) => pageHref(`/${locale}/admin/applications`, sp, n)} />
       )}
     </>
   );

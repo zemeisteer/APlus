@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { resolveLocale } from "@/lib/locale";
-import { AutoSelect } from "@/components/admin/AutoSelect";
+import { AutoSelect, LiveSearch } from "@/components/admin/AutoSelect";
+import { PagerLinks } from "@/components/admin/PagerLinks";
+import { pageHref, paginate } from "@/lib/paging";
 import { isOffice, requireArea, scopeGroupIds } from "@/lib/staff";
 import { fdate } from "@/lib/i18n";
 import { formatPhone } from "@/lib/phone";
@@ -10,7 +12,7 @@ import { StudentFormButton } from "@/components/admin/StudentForm";
 import { IoButtons } from "@/components/admin/IoButtons";
 import { SttChip } from "../StatusChip";
 
-export default async function Students({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ q?: string; g?: string }> }) {
+export default async function Students({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ q?: string; g?: string; page?: string }> }) {
   const { locale, t } = await resolveLocale(params);
   const sp = await searchParams;
   const q = sp.q ?? "";
@@ -25,6 +27,7 @@ export default async function Students({ params, searchParams }: { params: Promi
     .filter((r) => matchesQuery(q, r.name, r.phone, r.groupName))
     .reverse();
   const filtered = q !== "" || g !== "";
+  const pg = paginate(rows, sp.page, 25);
   return (
     <>
       <div className="ahead">
@@ -41,7 +44,7 @@ export default async function Students({ params, searchParams }: { params: Promi
       </div>
       {scope !== null && scope.length === 0 && <div className="note">{t("grp_mine_none")}</div>}
       <form className="toolbar">
-        <input type="search" name="q" placeholder={t("search_ph")} defaultValue={q} aria-label={t("search")} className="grow" />
+        <LiveSearch name="q" placeholder={t("search_ph")} defaultValue={q} aria-label={t("search")} className="grow" />
         {groups.length > 0 && (
           <AutoSelect name="g" defaultValue={g} aria-label={t("ad_groups")}>
             <option value="">{t("grp_all")}</option>
@@ -49,7 +52,6 @@ export default async function Students({ params, searchParams }: { params: Promi
             {scope === null && <option value="none">{t("grp_none")}</option>}
           </AutoSelect>
         )}
-        <button className="btn sm ghost" type="submit">{t("search")}</button>
         {filtered && <Link className="btn sm text" href={`/${locale}/admin/students`}>✕</Link>}
       </form>
       <div className="tbl-wrap">
@@ -61,7 +63,7 @@ export default async function Students({ params, searchParams }: { params: Promi
             </tr>
           </thead>
           <tbody>
-            {rows.map((s) => (
+            {pg.rows.map((s) => (
               <tr key={s.id}>
                 <td className="rt-main"><Link href={`/${locale}/admin/students/${s.id}`}><b>{s.name}</b></Link></td>
                 <td data-l={t("col_phone")} className="mono nowrap">{formatPhone(s.phone)}</td>
@@ -77,6 +79,7 @@ export default async function Students({ params, searchParams }: { params: Promi
           </tbody>
         </table>
       </div>
+      <PagerLinks {...pg} locale={locale} href={(n) => pageHref(`/${locale}/admin/students`, sp, n)} />
     </>
   );
 }

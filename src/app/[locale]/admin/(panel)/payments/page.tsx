@@ -9,15 +9,17 @@ import { approvePayment } from "@/actions/payments";
 import { ArmButton } from "@/components/admin/controls";
 import { CashButton, RejectForm } from "@/components/pay/PayForms";
 import { IoButtons } from "@/components/admin/IoButtons";
-import { AutoSelect } from "@/components/admin/AutoSelect";
-import { DateInput } from "@/components/admin/ui";
+import { AutoDate, AutoSelect, LiveSearch } from "@/components/admin/AutoSelect";
+import { PagerLinks } from "@/components/admin/PagerLinks";
+import { pageHref, paginate } from "@/lib/paging";
+
 import { dayRange } from "@/lib/dates";
 import { PayChip } from "@/components/pay/PayChip";
 
 const STAT = ["REVIEW", "PENDING", "PAID", "REJECTED", "CANCELLED", "REFUNDED"] as const;
 const METH = ["CARD", "CLICK", "PAYME", "CASH"] as const;
 
-export default async function Payments({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ q?: string; s?: string; m?: string; from?: string; to?: string }> }) {
+export default async function Payments({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ q?: string; s?: string; m?: string; from?: string; to?: string; page?: string }> }) {
   const { locale, t } = await resolveLocale(params);
   await requireArea(locale, "payments");
   const sp = await searchParams;
@@ -50,6 +52,7 @@ export default async function Payments({ params, searchParams }: { params: Promi
   }).toString();
   const cname = new Map(courses.map((c) => [c.id, L(c.name, locale)]));
   const rows = all.filter((p) => matchesQuery(sp.q ?? "", p.student.name, p.student.phone, String(p.number)));
+  const pg = paginate(rows, sp.page, 25);
   // Waiting receipts first, then everything else newest first.
   rows.sort((a, b) => Number(b.status === "REVIEW") - Number(a.status === "REVIEW"));
   return (
@@ -71,7 +74,7 @@ export default async function Payments({ params, searchParams }: { params: Promi
         <div className="kpi"><b>{money(monthSum._sum.amount ?? 0, locale).replace(` ${t("cur")}`, "")}</b><span>{t("pay_month_sum")}</span><small>{t("pay_count", monthSum._count)}</small></div>
       </div>
       <form className="toolbar">
-        <input type="search" name="q" placeholder={t("search_ph")} defaultValue={sp.q ?? ""} aria-label={t("search")} className="grow" />
+        <LiveSearch name="q" placeholder={t("search_ph")} defaultValue={sp.q ?? ""} aria-label={t("search")} className="grow" />
         <AutoSelect name="s" defaultValue={status ?? ""} aria-label={t("col_status")}>
           <option value="">{t("all_status")}</option>
           {STAT.map((s) => <option key={s} value={s}>{t(`ps_${s}`)}</option>)}
@@ -80,9 +83,8 @@ export default async function Payments({ params, searchParams }: { params: Promi
           <option value="">{t("pay_method")}</option>
           {METH.map((m) => <option key={m} value={m}>{t(`m_${m}`)}</option>)}
         </AutoSelect>
-        <label className="date-f"><span>{t("pay_from")}</span><DateInput name="from" defaultValue={range ? sp.from : ""} aria-label={t("pay_from")} /></label>
-        <label className="date-f"><span>{t("pay_to")}</span><DateInput name="to" defaultValue={range ? sp.to : ""} aria-label={t("pay_to")} /></label>
-        <button className="btn sm ghost" type="submit">{t("filter")}</button>
+        <label className="date-f"><span>{t("pay_from")}</span><AutoDate name="from" defaultValue={range ? sp.from : ""} aria-label={t("pay_from")} /></label>
+        <label className="date-f"><span>{t("pay_to")}</span><AutoDate name="to" defaultValue={range ? sp.to : ""} aria-label={t("pay_to")} /></label>
         {qs && <Link className="btn sm text" href={`/${locale}/admin/payments`}>✕</Link>}
       </form>
       <div className="tbl-wrap">
@@ -94,7 +96,7 @@ export default async function Payments({ params, searchParams }: { params: Promi
             </tr>
           </thead>
           <tbody>
-            {rows.map((p) => (
+            {pg.rows.map((p) => (
               <tr key={p.id} className={p.status === "REVIEW" ? "hl" : undefined}>
                 <td data-l="№" className="mono">{p.number}</td>
                 <td data-l={t("col_date")} className="nowrap">{fdate(p.paidAt ?? p.createdAt, locale)}</td>
@@ -127,6 +129,7 @@ export default async function Payments({ params, searchParams }: { params: Promi
           </tbody>
         </table>
       </div>
+      <PagerLinks {...pg} locale={locale} href={(n) => pageHref(`/${locale}/admin/payments`, sp, n)} />
     </>
   );
 }

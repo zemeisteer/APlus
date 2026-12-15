@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { resolveLocale } from "@/lib/locale";
-import { AutoSelect } from "@/components/admin/AutoSelect";
+import { AutoSelect, LiveSearch } from "@/components/admin/AutoSelect";
+import { PagerLinks } from "@/components/admin/PagerLinks";
+import { pageHref, paginate } from "@/lib/paging";
 import { requireArea, scopeGroupIds } from "@/lib/staff";
 import { formatPhone } from "@/lib/phone";
 import { matchesQuery, studentRows } from "@/lib/admin-stats";
@@ -11,7 +13,7 @@ import { SttChip, agoText } from "../StatusChip";
 
 const FILTERS = ["all", "active", "slip", "off"] as const;
 
-export default async function Activity({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ f?: string; q?: string; g?: string; year?: string }> }) {
+export default async function Activity({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ f?: string; q?: string; g?: string; year?: string; page?: string }> }) {
   const { locale, t } = await resolveLocale(params);
   const sp = await searchParams;
   const f = (FILTERS as readonly string[]).includes(sp.f ?? "") ? sp.f! : "all";
@@ -34,6 +36,7 @@ export default async function Activity({ params, searchParams }: { params: Promi
   const list = rows
     .filter((r) => (f === "all" || r.status === f) && matchesQuery(q, r.name, r.phone))
     .sort((a, b) => (a.ago ?? 999) - (b.ago ?? 999));
+  const pg = paginate(list, sp.page, 25);
   const href = (ff: string) => `/${locale}/admin/activity?f=${ff}${g ? `&g=${g}` : ""}${q ? `&q=${encodeURIComponent(q)}` : ""}`;
   return (
     <>
@@ -67,7 +70,7 @@ export default async function Activity({ params, searchParams }: { params: Promi
               {scope === null && <option value="none">{t("grp_none")}</option>}
             </AutoSelect>
           )}
-          <input type="search" name="q" placeholder={t("search")} defaultValue={sp.q ?? ""} aria-label={t("search")} />
+          <LiveSearch name="q" placeholder={t("search")} defaultValue={sp.q ?? ""} aria-label={t("search")} />
         </form>
       </div>
       <div className="tbl-wrap">
@@ -79,7 +82,7 @@ export default async function Activity({ params, searchParams }: { params: Promi
             </tr>
           </thead>
           <tbody>
-            {list.map((r) => (
+            {pg.rows.map((r) => (
               <tr key={r.id}>
                 <td><b>{r.name}</b><div className="muted mono" style={{ fontSize: 12 }}>{formatPhone(r.phone)}</div>{r.groupName && <div className="muted" style={{ fontSize: 12 }}>{r.groupName}</div>}</td>
                 <td><SttChip s={r.status} locale={locale} /></td>
@@ -96,6 +99,7 @@ export default async function Activity({ params, searchParams }: { params: Promi
           </tbody>
         </table>
       </div>
+      <PagerLinks {...pg} locale={locale} href={(n) => pageHref(`/${locale}/admin/activity`, sp, n)} />
     </>
   );
 }

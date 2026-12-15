@@ -5,7 +5,9 @@ import { requireArea } from "@/lib/staff";
 import { answerLabel } from "@/lib/scoring";
 import { aiEnabled } from "@/lib/ai";
 import { ArmButton, SavedNote } from "@/components/admin/controls";
-import { AutoSelect } from "@/components/admin/AutoSelect";
+import { AutoSelect, LiveSearch } from "@/components/admin/AutoSelect";
+import { PagerLinks } from "@/components/admin/PagerLinks";
+import { pageHref, paginate } from "@/lib/paging";
 import { AiQuestions } from "@/components/admin/AiQuestions";
 import { approveQuestions, deleteDraft, setQuestionActive } from "@/actions/admin";
 import type { Prisma } from "@/generated/prisma/client";
@@ -15,7 +17,7 @@ const DIFFS = ["EASY", "MEDIUM", "HARD"] as const;
 
 export default async function Questions({
   params, searchParams,
-}: { params: Promise<{ locale: string }>; searchParams: Promise<{ saved?: string; s?: string; q?: string; d?: string; tp?: string; imported?: string }> }) {
+}: { params: Promise<{ locale: string }>; searchParams: Promise<{ saved?: string; s?: string; q?: string; d?: string; tp?: string; imported?: string; page?: string }> }) {
   const { locale, t } = await resolveLocale(params);
   await requireArea(locale, "questions");
   const sp = await searchParams;
@@ -32,11 +34,12 @@ export default async function Questions({
     ...(q ? { OR: [{ stem: { contains: q, mode: "insensitive" } }, { passage: { contains: q, mode: "insensitive" } }, { topic: { contains: q, mode: "insensitive" } }] } : {}),
   };
   const [rows, topics, grid, nDrafts] = await Promise.all([
-    db.question.findMany({ where, orderBy: drafts ? [{ createdAt: "desc" }] : [{ section: "asc" }, { createdAt: "asc" }], include: { _count: { select: { tests: true } } }, take: 500 }),
+    db.question.findMany({ where, orderBy: drafts ? [{ createdAt: "desc" }] : [{ section: "asc" }, { createdAt: "asc" }], include: { _count: { select: { tests: true } } }, take: 2000 }),
     db.question.findMany({ where: { topic: { not: "" } }, distinct: ["topic"], select: { topic: true }, orderBy: { topic: "asc" } }),
     db.question.groupBy({ by: ["section", "difficulty"], where: { active: true, draft: false }, _count: { _all: true } }),
     db.question.count({ where: { draft: true } }),
   ]);
+  const pg = paginate(rows, sp.page, 30);
   const cell = (s: string, d: string) => grid.find((g) => g.section === s && g.difficulty === d)?._count._all ?? 0;
   const keep = (extra: Record<string, string>) => {
     const u = new URLSearchParams({ s: sec, ...(q ? { q } : {}), ...(diff ? { d: diff } : {}), ...(topic ? { tp: topic } : {}), ...extra });
@@ -89,7 +92,7 @@ export default async function Questions({
             <option value="">{t("q_filter_topic")}</option>
             {topics.map((x) => <option key={x.topic} value={x.topic}>{x.topic}</option>)}
           </AutoSelect>
-          <input type="search" name="q" placeholder={t("search")} defaultValue={q} aria-label={t("search")} />
+          <LiveSearch name="q" placeholder={t("search")} defaultValue={q} aria-label={t("search")} />
         </form>
       </div>
 
@@ -111,7 +114,7 @@ export default async function Questions({
       <table className="rt">
         <thead><tr><th>{t("col_sec")}</th><th>{t("q_diff")}</th><th>{t("q_topic")}</th><th>{t("col_q")}</th><th>{t("col_ans")}</th>{!drafts && <th className="num">{t("q_used")}</th>}<th /></tr></thead>
         <tbody>
-          {rows.map((x) => (
+          {pg.rows.map((x) => (
             <tr key={x.id}>
               <td data-l={t("col_sec")} style={{ whiteSpace: "nowrap" }}>{x.section === "RW" ? "R&W" : "Math"} · {x.type === "MCQ" ? "A–D" : "123"}</td>
               <td data-l={t("q_diff")}><span className={`chip d-${x.difficulty.toLowerCase()}`}>{t(`d_${x.difficulty}`)}</span></td>
@@ -143,6 +146,7 @@ export default async function Questions({
           {rows.length === 0 && <tr><td colSpan={7} className="empty">{t("empty")}</td></tr>}
         </tbody>
       </table>
+      <PagerLinks {...pg} locale={locale} href={(n) => pageHref(`/${locale}/admin/questions`, sp, n)} />
     </>
   );
 }
