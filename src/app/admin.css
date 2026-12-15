@@ -344,3 +344,6 @@ form.settings .lf-bar{margin-top:6px}
 .ses-list li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line, #e6e9f0);flex-wrap:wrap}
 .ses-list li:first-child{border-top:0}
 .ses-list .mono{overflow-wrap:anywhere}
+/* two-step sign-in */
+.tf-qr{display:block;border-radius:10px;border:1px solid var(--line);background:#fff;padding:6px;margin:6px 0 10px}
+.tf-key{overflow-wrap:anywhere;letter-spacing:.5px}

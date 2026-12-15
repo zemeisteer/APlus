@@ -32,6 +32,13 @@ model Admin {
   lastLoginAt  DateTime?
   /// The sign-in before the current one, shown on the account page
   prevLoginAt  DateTime?
+  /// Two-factor sign-in (authenticator app). Secrets are AES-256-GCM encrypted with a key from APP_SECRET.
+  totpSecret    String?
+  /// A secret being set up, not yet confirmed with a code
+  totpPending   String?
+  totpEnabledAt DateTime?
+  /// Last accepted time step: a code cannot be used twice
+  totpLastStep  Int       @default(0)
 
   groups Group[]
   logs   AuditLog[]

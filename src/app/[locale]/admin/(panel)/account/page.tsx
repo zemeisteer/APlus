@@ -7,6 +7,7 @@ import type { DictKey } from "@/lib/i18n/dict";
 import type { Locale } from "@/lib/i18n";
 import { ArmButton, StaffPasswordForm } from "@/components/admin/controls";
 import { ProfileForm } from "@/components/admin/ProfileForm";
+import { TwoFactorPanel } from "@/components/admin/TwoFactor";
 
 const AREA_KEY: Record<Area, DictKey> = {
   overview: "ad_over", activity: "ad_act", applications: "ad_apps", payments: "ad_pay", students: "ad_students",
@@ -56,6 +57,13 @@ export default async function Account({ params }: { params: Promise<{ locale: st
           <p className="muted" style={{ marginTop: 0 }}>{t("acc_pw_lead")}</p>
           <StaffPasswordForm locale={locale} must={false} />
         </section>
+        {!me.mustChangePassword && (
+          <section className="panel">
+            <h3>{t("tf_h")}</h3>
+            <p className="muted" style={{ marginTop: 0 }}>{t("tf_lead")}</p>
+            <TwoFactorPanel locale={locale} since={me.totpEnabledAt ? when(me.totpEnabledAt, locale) : null} />
+          </section>
+        )}
         <section className="panel acc-sessions">
           <div className="row" style={{ justifyContent: "space-between" }}>
             <h3 style={{ margin: 0 }}>{t("ses_h")}</h3>

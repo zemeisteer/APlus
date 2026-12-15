@@ -5,6 +5,7 @@ import { requireArea, ROLES } from "@/lib/staff";
 import { ArmButton, ResetStaffPasswordButton } from "@/components/admin/controls";
 import { AddStaffButton, RoleSelect } from "@/components/admin/StaffControls";
 import { endStaffSessions, setStaffActive } from "@/actions/admin";
+import { resetStaffTotp } from "@/actions/two-factor";
 
 export default async function Staff({ params }: { params: Promise<{ locale: string }> }) {
   const { locale, t } = await resolveLocale(params);
@@ -39,6 +40,7 @@ export default async function Staff({ params }: { params: Promise<{ locale: stri
                     <b>{a.name}</b>
                     {self && <span className="muted"> ({t("stf_you")})</span>}
                     {!a.active && <span className="chip bad" style={{ marginLeft: 6 }}>{t("stf_off")}</span>}
+                    {a.totpEnabledAt && <span className="chip d-easy" style={{ marginLeft: 6 }}>2FA</span>}
                   </td>
                   <td data-l={t("stf_email")} className="mono">{a.email}</td>
                   <td data-l={t("stf_role")}>
@@ -50,6 +52,15 @@ export default async function Staff({ params }: { params: Promise<{ locale: stri
                     {!self && (
                       <div className="row">
                         <ResetStaffPasswordButton id={a.id} locale={locale} />
+                        {a.totpEnabledAt && (
+                          <ArmButton
+                            action={resetStaffTotp.bind(null, a.id, locale)}
+                            label={t("stf_2fa_reset")}
+                            locale={locale}
+                            cls="btn sm ghost danger"
+                            confirm={`${a.name}: ${t("stf_2fa_reset_q")}`}
+                          />
+                        )}
                         {a.active && (
                           <ArmButton
                             action={endStaffSessions.bind(null, a.id, locale)}

@@ -18,9 +18,10 @@ import {
   tempPassword, verifyPassword,
 } from "@/lib/auth";
 import { clientIp, overLimit, resetLimit, type LimitName } from "@/lib/rate-limit";
-import { deviceLabel } from "@/lib/device";
+import { deviceRemembered, startChallenge } from "@/lib/two-factor";
+import { finishStaffLogin } from "@/lib/staff-login";
 
-export type FormState = { error?: string; ok?: string };
+export type FormState = { error?: string; ok?: string; twofa?: boolean };
 export type PwResult = { password?: string; error?: string; studentId?: string; ok?: boolean };
 
 const loc = (fd: FormData): Locale => {
@@ -83,10 +84,12 @@ export async function loginAdmin(_p: FormState, fd: FormData): Promise<FormState
   if (!a || !a.active || !(await verifyPassword(password, a.passwordHash))) return { error: t("adm_err") };
   // Success forgets this account's count, never the IP's.
   await resetLimit(...keys);
-  await db.admin.update({ where: { id: a.id }, data: { prevLoginAt: a.lastLoginAt, lastLoginAt: new Date() } });
-  const where = await createSession("ADMIN", a.id);
-  await audit(a, "login", "", `${where.ip} · ${deviceLabel(where.userAgent)}`);
-  redirect(`/${locale}/admin${a.mustChangePassword ? "/account" : homePath(a.role)}`);
+  // With 2FA on, the password alone opens nothing: a code from the app comes next (unless this device is remembered).
+  if (a.totpEnabledAt && !(await deviceRemembered(a))) {
+    await startChallenge(a.id);
+    return { twofa: true };
+  }
+  return finishStaffLogin(a, locale);
 }
 
 export async function logoutAdmin(fd: FormData) {

@@ -89,7 +89,9 @@ export async function resetWithCode(_p: CodeState, fd: FormData): Promise<CodeSt
   }
   const a = await db.admin.update({ where: { id: who.userId }, data: { passwordHash, mustChangePassword: false } });
   await destroyAllSessions("ADMIN", a.id);
-  await createSession("ADMIN", a.id);
   await audit(a, "staff.password_reset_by_email");
+  // An email code never replaces the authenticator: with 2FA on, sign in with the new password and a code.
+  if (a.totpEnabledAt) redirect(`/${locale}/admin/login?reset=1`);
+  await createSession("ADMIN", a.id);
   redirect(`/${locale}/admin${a.role === "ADMIN" ? "" : "/activity"}`);
 }

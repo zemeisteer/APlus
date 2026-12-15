@@ -8,7 +8,7 @@ import { AdminLoginForm } from "@/components/admin/LoginForm";
 
 export const metadata = { title: "Admin", robots: { index: false } };
 
-export default async function AdminLogin({ params }: { params: Promise<{ locale: string }> }) {
+export default async function AdminLogin({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ reset?: string }> }) {
   const { locale, t } = await resolveLocale(params);
   if (await getAdmin()) redirect(`/${locale}/admin`);
   const s = await getSettings();
@@ -26,7 +26,7 @@ export default async function AdminLogin({ params }: { params: Promise<{ locale:
           </div>
         </div>
         <h2>{t("adm_h")}</h2>
-        <AdminLoginForm locale={locale} />
+        <AdminLoginForm locale={locale} notice={(await searchParams).reset ? t("tf_reset_done") : undefined} />
       </div>
     </main>
   );

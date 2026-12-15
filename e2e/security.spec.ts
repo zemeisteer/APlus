@@ -111,3 +111,59 @@ test("the panel heartbeat extends a staff session; without one it is refused", a
   expect((await page.request.post("/api/admin/ping")).status()).toBe(204);
   expect(await exp()).toBeGreaterThan(before + 10 * 3600_000);
 });
+
+test("2FA: set up, sign in with a code, remember the device, and an email reset does not bypass it", async ({ page }) => {
+  const M = { email: "manager@example.com", password: "demo-manager-1" };
+  const { totpCode, stepAt } = await import("../src/lib/totp");
+  try {
+    await loginStaff(page, M.email, M.password);
+    await page.goto("/en/admin/account");
+    await page.getByRole("button", { name: "Turn on 2FA" }).click();
+    const secret = (await page.locator(".tf-key").textContent())!.replace(/\s/g, "");
+    expect(await withDb(async (c) => (await c.query(`SELECT "totpPending" FROM "Admin" WHERE email = $1`, [M.email])).rows[0].totpPending)).not.toContain(secret);
+    await page.fill("#tf-code", "000000");
+    await page.getByRole("button", { name: "Confirm" }).click();
+    await expect(page.getByText(/Wrong or old code/)).toBeVisible();
+    await page.fill("#tf-code", totpCode(secret, stepAt()));
+    await page.getByRole("button", { name: "Confirm" }).click();
+    await expect(page.getByText(/2FA is on/)).toBeVisible();
+
+    // The password alone now opens nothing.
+    await page.goto("about:blank"); // no open panel left to reload itself
+    await page.context().clearCookies();
+    await loginStaff(page, M.email, M.password);
+    await expect(page.locator("#ad-code")).toBeVisible();
+    expect((await page.context().cookies()).some((c) => c.name === "aplus_a")).toBe(false);
+    // The code used for setup cannot be used again.
+    await page.fill("#ad-code", totpCode(secret, stepAt()));
+    await page.getByRole("button", { name: "Confirm" }).click();
+    await expect(page.getByText(/Wrong or old code/)).toBeVisible();
+    await page.fill("#ad-code", totpCode(secret, stepAt() + 1));
+    await page.check("input[name=remember]");
+    await page.getByRole("button", { name: "Confirm" }).click();
+    await page.waitForURL(/admin(?!\/login)/);
+
+    // A remembered device skips the code next time.
+    await page.goto("about:blank"); // no open panel left to reload itself
+    await page.context().clearCookies({ name: "aplus_a" });
+    await loginStaff(page, M.email, M.password);
+    await expect(page).not.toHaveURL(/login/);
+
+    // A password reset by email code changes the password but signs nobody in.
+    await page.goto("about:blank"); // no open panel left to reload itself
+    await page.context().clearCookies();
+    await page.goto("/en/forgot?kind=staff");
+    await page.fill("#fg-email", M.email);
+    await page.getByRole("button", { name: "Send code" }).click();
+    await expect(page.locator("#fg-code")).toBeVisible();
+    await withDb((c) => c.query(`UPDATE "EmailCode" SET "codeHash" = $1 WHERE email = $2 AND "usedAt" IS NULL`, [codeHash(M.email, "111222"), M.email]));
+    await page.fill("#fg-code", "111222");
+    await page.fill("#fg-pw", M.password);
+    await page.fill("#fg-pw2", M.password);
+    await page.getByRole("button", { name: "Save the new password" }).click();
+    await page.waitForURL(/admin\/login\?reset=1/);
+    expect((await page.context().cookies()).some((c) => c.name === "aplus_a")).toBe(false);
+  } finally {
+    await withDb((c) => c.query(`UPDATE "Admin" SET "totpSecret" = NULL, "totpPending" = NULL, "totpEnabledAt" = NULL, "totpLastStep" = 0 WHERE email = $1`, [M.email]));
+  }
+});
