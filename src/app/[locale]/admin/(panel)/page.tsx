@@ -25,7 +25,7 @@ export default async function Overview({ params, searchParams }: { params: Promi
     db.application.findMany({ orderBy: { createdAt: "desc" }, take: 5, include: { course: true } }),
     db.application.count({ where: { status: "NEW" } }),
     db.application.count(),
-    db.student.count(),
+    db.student.count({ where: { deletedAt: null } }),
     db.attempt.findMany({ where: { status: "SUBMITTED" }, select: { total: true } }),
     db.application.groupBy({ by: ["courseId"], _count: { _all: true } }),
     db.course.findMany({ select: { id: true, name: true } }),

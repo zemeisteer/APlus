@@ -33,7 +33,7 @@ export function Footer({ locale, settings: s }: { locale: Locale; settings: S })
             <div>{L(s.address, locale)}</div>
           </div>
         </div>
-        <p className="fine">© {new Date().getFullYear()} {s.name}</p>
+        <p className="fine">© {new Date().getFullYear()} {s.name} · <Link href={`/${locale}/privacy`}>{t("ft_privacy")}</Link></p>
       </div>
     </footer>
   );

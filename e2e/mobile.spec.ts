@@ -8,7 +8,7 @@ async function noSideScroll(page: Page) {
 }
 
 test("public pages fit a phone screen", async ({ page }) => {
-  for (const url of ["/uz", "/en/courses", "/en/teachers", "/en/results", "/en/apply", "/en/login"]) {
+  for (const url of ["/uz", "/en/courses", "/en/teachers", "/en/results", "/en/apply", "/en/login", "/ru/privacy"]) {
     await page.goto(url);
     await noSideScroll(page);
   }

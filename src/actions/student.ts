@@ -75,6 +75,42 @@ export async function changePassword(_p: FormState, fd: FormData): Promise<FormS
   redirect(`/${locale}/cabinet`);
 }
 
+/**
+ * The student deletes their own account after typing their phone and password again.
+ * Personal data and study history are erased; payments and applications stay as the centre's records,
+ * attached to an empty, anonymous row (no name, phone, email or password that could sign in).
+ */
+export async function deleteMyAccount(_p: FormState, fd: FormData): Promise<FormState> {
+  const locale = loc(fd);
+  const t = getT(locale);
+  const s = await getStudent();
+  if (!s) redirect(`/${locale}/login`);
+  const ip = await clientIp();
+  if (await overLimit(["signinPair", `del:${s.id}:${ip}`], ["signinIp", ip])) return { error: t("err_too_many") };
+  const phone = normalizePhone(String(fd.get("phone") || ""));
+  if (phone !== s.phone || !(await verifyPassword(String(fd.get("password") || ""), s.passwordHash))) return { error: t("del_wrong") };
+  if (fd.get("sure") !== "on") return { error: t("del_tick") };
+  const anon = `deleted-${s.id}`;
+  await db.$transaction([
+    db.attempt.deleteMany({ where: { studentId: s.id } }),
+    db.practiceAnswer.deleteMany({ where: { studentId: s.id } }),
+    db.activityDay.deleteMany({ where: { studentId: s.id } }),
+    db.studentGroup.deleteMany({ where: { studentId: s.id } }),
+    db.application.updateMany({ where: { studentId: s.id }, data: { studentId: null } }),
+    db.emailCode.deleteMany({ where: { userKind: "student", userId: s.id } }),
+    db.session.deleteMany({ where: { kind: "STUDENT", userId: s.id } }),
+    db.student.update({
+      where: { id: s.id },
+      data: {
+        name: t("del_name"), phone: anon, email: null, emailVerifiedAt: null, passwordHash: "!", parentPhone: "", school: "",
+        grade: "", placementScore: null, notes: "", mustChangePassword: false, deletedAt: new Date(),
+      },
+    }),
+  ]);
+  await destroySession("STUDENT");
+  redirect(`/${locale}/login?deleted=1`);
+}
+
 export async function setTarget(fd: FormData) {
   const s = await getStudent();
   if (!s) return;

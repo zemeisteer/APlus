@@ -19,6 +19,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ locale: 
   const scope = await scopeGroupIds(a);
   const list = await db.student.findMany({
     where: {
+      deletedAt: null,
       ...(scope === null ? {} : { groups: { some: { groupId: { in: scope } } } }),
       ...(g === "none" ? { groups: { none: {} } } : g ? { groups: { some: { groupId: g } } } : {}),
     },

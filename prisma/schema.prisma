@@ -127,6 +127,8 @@ model Student {
   notes          String    @default("")
   createdAt    DateTime  @default(now())
   lastLoginAt  DateTime?
+  /// The student deleted their account: personal data is wiped, payments and applications stay as business records.
+  deletedAt    DateTime?
 
   groups       StudentGroup[]
 

@@ -1,3 +1,5 @@
+import sharp from "sharp";
+
 /** Checks a file's first bytes, so a renamed file cannot pass as an image. */
 export function sniffImage(b: Uint8Array): "image/png" | "image/jpeg" | "image/gif" | "image/webp" | null {
   const eq = (sig: number[], off = 0) => sig.every((x, i) => b[off + i] === x);
@@ -8,11 +10,35 @@ export function sniffImage(b: Uint8Array): "image/png" | "image/jpeg" | "image/g
   return null;
 }
 
-/** Reads an uploaded image; null when it is missing, too big or not a real image. */
+const MAX_SIDE = 2400;
+const MAX_PIXELS = 40_000_000; // refuses "decompression bombs": small files that expand to huge pictures
+
+/**
+ * Decodes and re-encodes an image as WebP. Whatever else the upload carried (hidden data after the picture,
+ * EXIF with GPS location, polyglot tricks) does not survive: only the decoded pixels are written back.
+ */
+export async function reencodeImage(data: Uint8Array, animated = false): Promise<Uint8Array<ArrayBuffer> | null> {
+  try {
+    const out = await sharp(data, { animated, limitInputPixels: MAX_PIXELS, failOn: "error" })
+      .rotate() // apply the EXIF orientation before the metadata is dropped
+      .resize({ width: MAX_SIDE, height: MAX_SIDE, fit: "inside", withoutEnlargement: true })
+      .webp({ quality: 82 })
+      .toBuffer();
+    const copy = new Uint8Array(new ArrayBuffer(out.length));
+    copy.set(out);
+    return copy;
+  } catch {
+    return null;
+  }
+}
+
+/** Reads an uploaded image; null when it is missing, too big or not a real image. Always stored as WebP. */
 export async function readImage(file: FormDataEntryValue | null, maxBytes: number, allowGif = true) {
   if (!(file instanceof File) || file.size === 0 || file.size > maxBytes) return null;
-  const data = new Uint8Array(await file.arrayBuffer());
-  const mime = sniffImage(data);
+  const raw = new Uint8Array(await file.arrayBuffer());
+  const mime = sniffImage(raw);
   if (!mime || (!allowGif && mime === "image/gif")) return null;
-  return { data, mime, size: data.length };
+  const data = await reencodeImage(raw, mime === "image/gif");
+  if (!data) return null;
+  return { data, mime: "image/webp" as const, size: data.length };
 }

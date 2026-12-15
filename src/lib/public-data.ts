@@ -32,7 +32,7 @@ export const publicResults = unstable_cache(
 export const homeStats = unstable_cache(
   async () => {
     const [students, attempts, questions, warm] = await Promise.all([
-      db.student.count(),
+      db.student.count({ where: { deletedAt: null } }),
       db.attempt.count({ where: { status: "SUBMITTED" } }),
       db.question.count({ where: { active: true, draft: false } }),
       db.question.findFirst({ where: { active: true, type: "MCQ", section: "MATH" }, orderBy: { createdAt: "asc" }, select: { id: true, section: true, stem: true, options: true } }),

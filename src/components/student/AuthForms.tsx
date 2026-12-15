@@ -3,7 +3,7 @@ import { useActionState } from "react";
 import Link from "next/link";
 import { noReset } from "@/components/noReset";
 import { getT, type Locale } from "@/lib/i18n";
-import { changePassword, loginStudent, registerStudent, type FormState } from "@/actions/student";
+import { changePassword, deleteMyAccount, loginStudent, registerStudent, type FormState } from "@/actions/student";
 
 export function LoginForm({ locale }: { locale: Locale }) {
   const t = getT(locale);
@@ -90,6 +90,33 @@ export function PasswordForm({ locale, must }: { locale: Locale; must: boolean }
         </div>
         {state.error && <div className="err full" role="alert">{state.error}</div>}
         <div className="full"><button className="btn" type="submit" disabled={pending}>{t("save")}</button></div>
+      </div>
+    </form>
+  );
+}
+
+/** Deleting the account needs the phone and password typed again and a tick. */
+export function DeleteAccountForm({ locale }: { locale: Locale }) {
+  const t = getT(locale);
+  const [state, action, pending] = useActionState<FormState, FormData>(deleteMyAccount, {});
+  return (
+    <form onSubmit={noReset(action)} noValidate>
+      <input type="hidden" name="locale" value={locale} />
+      <p className="muted" style={{ marginTop: 0 }}>{t("del_lead")}</p>
+      <div className="form-grid">
+        <div className="field">
+          <label htmlFor="d-phone">{t("f_phone")}</label>
+          <input id="d-phone" name="phone" type="tel" autoComplete="tel" required />
+        </div>
+        <div className="field">
+          <label htmlFor="d-pw">{t("f_password")}</label>
+          <input id="d-pw" name="password" type="password" autoComplete="current-password" required />
+        </div>
+        <label className="full" style={{ display: "flex", gap: 10, alignItems: "flex-start", fontSize: 14 }}>
+          <input type="checkbox" name="sure" style={{ marginTop: 3 }} /> {t("del_sure")}
+        </label>
+        {state.error && <div className="err full" role="alert">{state.error}</div>}
+        <div className="full"><button className="btn danger" type="submit" disabled={pending}>{t("del_btn")}</button></div>
       </div>
     </form>
   );

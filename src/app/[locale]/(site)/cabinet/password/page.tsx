@@ -1,6 +1,6 @@
 import { requireStudent } from "@/lib/auth";
 import { resolveLocale } from "@/lib/locale";
-import { PasswordForm } from "@/components/student/AuthForms";
+import { DeleteAccountForm, PasswordForm } from "@/components/student/AuthForms";
 import { EmailForm } from "@/components/EmailCodeForms";
 import Link from "next/link";
 
@@ -26,6 +26,10 @@ export default async function PasswordPage({ params }: { params: Promise<{ local
             <EmailForm locale={locale} current={s.emailVerifiedAt ? s.email : null} />
           </section>
         )}
+        <section className="panel danger-zone" style={{ maxWidth: 520 }}>
+          <h3>{t("del_h")}</h3>
+          <DeleteAccountForm locale={locale} />
+        </section>
       </div>
     </div>
   );

@@ -99,7 +99,7 @@ export async function destroyOtherSessions(kind: Kind, userId: string) {
 
 export const getStudent = cache(async () => {
   const id = await sessionUserId("STUDENT");
-  return id ? db.student.findUnique({ where: { id } }) : null;
+  return id ? db.student.findFirst({ where: { id, deletedAt: null } }) : null;
 });
 
 export const getAdmin = cache(async () => {

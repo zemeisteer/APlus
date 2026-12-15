@@ -8,6 +8,7 @@ export function normalizePhone(input: string): string | null {
 
 /** +998 90 123 45 67 */
 export function formatPhone(digits: string): string {
+  if (!/^\d+$/.test(digits)) return "—"; // e.g. a deleted account
   if (/^998\d{9}$/.test(digits)) {
     return `+998 ${digits.slice(3, 5)} ${digits.slice(5, 8)} ${digits.slice(8, 10)} ${digits.slice(10)}`;
   }

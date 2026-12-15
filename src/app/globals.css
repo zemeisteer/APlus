@@ -401,3 +401,9 @@ input[type=file]{max-width:100%}
 @media (max-width:360px){.logo span.nm{max-width:74px}.bar{gap:8px}}
 input[type=file]::file-selector-button{font:600 14px var(--body);padding:8px 14px;border-radius:10px;border:1.5px solid var(--ink);background:var(--surface);color:var(--ink);margin-right:10px;cursor:pointer}
 .kpi-link{text-decoration:none;color:inherit;display:block}.kpi-link:hover{border-color:var(--ink)}
+/* long text pages (privacy policy) */
+.prose{max-width:72ch;line-height:1.65}
+.prose h3{margin:28px 0 8px}
+.prose ul{padding-left:20px;margin:0}
+.prose li{margin:6px 0}
+.prose p{margin:8px 0}

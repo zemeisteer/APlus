@@ -167,3 +167,49 @@ test("2FA: set up, sign in with a code, remember the device, and an email reset 
     await withDb((c) => c.query(`UPDATE "Admin" SET "totpSecret" = NULL, "totpPending" = NULL, "totpEnabledAt" = NULL, "totpLastStep" = 0 WHERE email = $1`, [M.email]));
   }
 });
+
+test("a student deletes their own account: personal data goes, payments stay unlinked", async ({ page }) => {
+  const { uniquePhone, loginStudent } = await import("./helpers");
+  const phone = uniquePhone();
+  await page.goto("/en/login");
+  await page.fill("#r-name", "Leaving Student");
+  await page.fill("#r-phone", phone);
+  await page.fill("#r-pw", "leave-pass1");
+  await page.fill("#r-pw2", "leave-pass1");
+  await page.click("form:has(#r-name) button[type=submit]");
+  await page.waitForURL(/cabinet/);
+  const digits = phone.replace(/\D/g, "");
+  const id = await withDb(async (c) => (await c.query(`SELECT id FROM "Student" WHERE phone = $1`, [digits])).rows[0].id);
+  await withDb((c) => c.query(`INSERT INTO "Payment" (id, "studentId", amount, method, status, "updatedAt") VALUES ($1, $2, 500000, 'CASH', 'PAID', now())`, [`pay-del-${Date.now()}`, id]));
+
+  await page.goto("/en/cabinet/password");
+  await page.fill("#d-phone", phone);
+  await page.fill("#d-pw", "wrong-pass");
+  await page.check("input[name=sure]");
+  await page.getByRole("button", { name: "Delete my account" }).click();
+  await expect(page.getByText("Wrong phone or password")).toBeVisible();
+  await page.fill("#d-pw", "leave-pass1");
+  await page.getByRole("button", { name: "Delete my account" }).click();
+  await page.waitForURL(/login\?deleted=1/);
+  await expect(page.getByText("Your account has been deleted.")).toBeVisible();
+
+  const row = await withDb(async (c) => (await c.query(`SELECT name, phone, email, "deletedAt", (SELECT count(*) FROM "Payment" WHERE "studentId" = $1) AS pays FROM "Student" WHERE id = $1`, [id])).rows[0]);
+  expect(row.name).toBe("Deleted account");
+  expect(row.phone).not.toContain(digits);
+  expect(row.email).toBeNull();
+  expect(row.deletedAt).not.toBeNull();
+  expect(Number(row.pays)).toBe(1);
+  await loginStudent(page, phone, "leave-pass1");
+  await expect(page).toHaveURL(/login/);
+});
+
+test("the privacy policy lists the services in three languages and is linked from the footer", async ({ page }) => {
+  for (const [l, title] of [["uz", "Maxfiylik siyosati"], ["en", "Privacy policy"], ["ru", "Политика конфиденциальности"]]) {
+    await page.goto(`/${l}/privacy`);
+    await expect(page.locator(".page-head h2")).toHaveText(title);
+    for (const svc of ["Telegram", "Click", "Payme", "Desmos", "Anthropic", "PostgreSQL", "SMTP"]) await expect(page.locator("article")).toContainText(svc);
+  }
+  await page.goto("/en");
+  await page.locator("footer").getByRole("link", { name: "Privacy policy" }).click();
+  await expect(page).toHaveURL(/\/en\/privacy/);
+});

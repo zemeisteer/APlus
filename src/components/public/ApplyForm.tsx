@@ -66,6 +66,7 @@ export function ApplyForm({ locale, courses, preset, stamp }: { locale: Locale; 
           <textarea id="a-note" name="note" maxLength={1000} />
         </div>
         {e.form && <div className="err full">{e.form}</div>}
+        <p className="full muted" style={{ fontSize: 13, margin: 0 }}>{t("ap_privacy")} <Link href={`/${locale}/privacy`}>{t("ft_privacy")}</Link></p>
         <div className="full">
           <button className="btn accent" type="submit" disabled={pending}>{t("submit_app")}</button>
         </div>

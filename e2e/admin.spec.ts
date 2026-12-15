@@ -18,7 +18,8 @@ function tinyPng(file: string) {
     return Buffer.concat([len, t, c]);
   };
   const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(8, 0); ihdr.writeUInt32BE(8, 4); ihdr[8] = 8; ihdr[9] = 2;
-  const raw = Buffer.alloc(8 * 25, 0x80);
+  // 8 rows: filter byte 0, then 8 grey RGB pixels (the server decodes and re-encodes images, so it must be valid).
+  const raw = Buffer.concat(Array.from({ length: 8 }, () => Buffer.concat([Buffer.from([0]), Buffer.alloc(24, 0x80)])));
   fs.writeFileSync(file, Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk("IHDR", ihdr), chunk("IDAT", zlib.deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]));
 }
 
@@ -91,7 +92,7 @@ test("question bank: image upload, math, CSV import", async ({ page }) => {
   await row.getByRole("link", { name: "Edit" }).click();
   const src = await page.locator("img.qimg").getAttribute("src");
   const img = await page.request.get(src!);
-  expect(img.headers()["content-type"]).toBe("image/png");
+  expect(img.headers()["content-type"]).toBe("image/webp"); // uploads are re-encoded
 
   await page.goto("/en/admin/questions/import");
   const tpl = await page.request.get("/api/admin/question-template");

@@ -29,7 +29,7 @@ export default async function GroupDetail({ params, searchParams }: { params: Pr
     office ? db.admin.findMany({ where: { active: true }, orderBy: { name: "asc" }, select: { id: true, name: true } }) : [],
     office
       ? db.student.findMany({
-          where: { groups: { none: { groupId: id } } },
+          where: { deletedAt: null, groups: { none: { groupId: id } } },
           orderBy: { name: "asc" },
           select: { id: true, name: true, phone: true, groups: { select: { group: { select: { name: true } } } } },
         })

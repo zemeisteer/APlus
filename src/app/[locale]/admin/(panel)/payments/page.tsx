@@ -40,7 +40,7 @@ export default async function Payments({ params, searchParams }: { params: Promi
     }),
     db.payment.count({ where: { status: "REVIEW" } }),
     db.payment.aggregate({ where: { status: "PAID", paidAt: { gte: monthStart } }, _sum: { amount: true }, _count: true }),
-    db.student.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, phone: true, groups: { select: { groupId: true } } } }),
+    db.student.findMany({ where: { deletedAt: null }, orderBy: { name: "asc" }, select: { id: true, name: true, phone: true, groups: { select: { groupId: true } } } }),
     db.course.findMany({ orderBy: { sortOrder: "asc" } }),
   ]);
   const groups = await db.group.findMany({ where: { active: true }, orderBy: { name: "asc" }, select: { id: true, name: true, courseId: true } });

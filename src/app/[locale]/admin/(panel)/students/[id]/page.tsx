@@ -51,7 +51,7 @@ export default async function StudentDetail({ params }: { params: Promise<{ loca
       <div className="ahead" style={{ marginBottom: 8 }}>
         <h2>{s.name}</h2>
         <div className="row">
-          {office && (
+          {office && !s.deletedAt && (
             <StudentFormButton
               locale={locale}
               groups={groups}
@@ -62,11 +62,12 @@ export default async function StudentDetail({ params }: { params: Promise<{ loca
               }}
             />
           )}
-          <ResetPasswordButton id={s.id} locale={locale} />
+          {!s.deletedAt && <ResetPasswordButton id={s.id} locale={locale} />}
           {isAdmin && <ArmButton action={deleteStudent.bind(null, s.id, locale)} label={t("del")} locale={locale} cls="btn sm ghost danger" confirm={`${t("confirm_del")} — ${s.name}`} />}
           <Link className="btn sm ghost" href={`/${locale}/admin/students`}>{t("back")}</Link>
         </div>
       </div>
+      {s.deletedAt && <div className="note">{t("stu_deleted_note")}</div>}
       <div className="chips" style={{ marginBottom: 16 }}>
         <SttChip s={statusFromAgo(ago)} locale={locale} />
         <span className="chip">{t("col_last")}: {agoText(ago, locale)}</span>

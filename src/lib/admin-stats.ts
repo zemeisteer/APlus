@@ -24,7 +24,7 @@ export type StudentRow = {
 /** All students, or only those in the given groups (a teacher's scope). */
 export async function studentRows(scope: string[] | null = null): Promise<StudentRow[]> {
   const raw = await db.student.findMany({
-    where: scope === null ? {} : { groups: { some: { groupId: { in: scope } } } },
+    where: { deletedAt: null, ...(scope === null ? {} : { groups: { some: { groupId: { in: scope } } } }) },
     orderBy: { createdAt: "asc" },
     select: { id: true, name: true, phone: true, createdAt: true, groups: { select: { groupId: true, group: { select: { name: true } } }, orderBy: { createdAt: "asc" } } },
   });

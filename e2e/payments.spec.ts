@@ -3,8 +3,8 @@ import { createHash, createHmac } from "node:crypto";
 import { DEMO_STUDENT, loginStaff, loginStudent, noPageErrors, uniquePhone, withDb } from "./helpers";
 import { E2E_CLICK_SECRET, E2E_PAYME_KEY, E2E_APP_SECRET } from "./keys";
 
-/** A tiny valid PNG, enough to pass the server's image check. */
-const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000000" + "1f15c4890000000d49444154789c6360000002000001e221bc330000000049454e44ae426082", "hex");
+/** A tiny valid 2×2 PNG: the server decodes and re-encodes every image, so it must be a real picture. */
+const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000002000000020802000000fdd49a730000000970485973000003e8000003e801b57b526b0000001449444154089963f87f86e1ff190610fe7f860100363e072d6a7669b70000000049454e44ae426082", "hex");
 
 async function newPayment(method: "CLICK" | "PAYME", amount: number) {
   return withDb(async (c) => {
@@ -212,7 +212,7 @@ test("a large receipt photo is reduced in the browser before upload", async ({ p
   await page.click("form:has(#rc-file) button[type=submit]");
   await expect(page.getByText("Your receipt has been received")).toBeVisible({ timeout: 20_000 });
   const a = await withDb(async (c) => (await c.query(`SELECT a.mime, a.size FROM "Payment" p JOIN "Asset" a ON a.id = p."screenshotId" WHERE p.note = 'e2e big photo'`)).rows[0]);
-  expect(a.mime).toBe("image/jpeg");
+  expect(a.mime).toBe("image/webp");
   expect(a.size).toBeLessThan(4_000_000);
 });
 
