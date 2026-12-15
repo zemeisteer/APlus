@@ -30,45 +30,66 @@ export function QuestionForm({ locale, q, tests, ai = false, topics = [] }: { lo
           </div>
         </>
       )}
-      <div className="form-grid">
+      <div className="form-grid qf">
         <div className="field">
-          <label htmlFor="q-sec">{t("q_sec")}</label>
-          <select id="q-sec" name="section" defaultValue={q?.section ?? "RW"}>
-            <option value="RW">Reading &amp; Writing</option>
-            <option value="MATH">Math</option>
-          </select>
+          <span className="lbl" id="q-sec-l">{t("q_sec")}</span>
+          <div className="seg-pick" role="radiogroup" aria-labelledby="q-sec-l">
+            {(["RW", "MATH"] as const).map((v) => (
+              <label key={v}><input type="radio" name="section" value={v} defaultChecked={(q?.section ?? "RW") === v} />{v === "RW" ? "Reading & Writing" : "Math"}</label>
+            ))}
+          </div>
         </div>
         <div className="field">
-          <label htmlFor="q-type">{t("q_type")}</label>
-          <select id="q-type" name="type" value={type} onChange={(e) => setType(e.target.value as "MCQ" | "NUM")}>
-            <option value="MCQ">{t("q_mcq")}</option>
-            <option value="NUM">{t("q_num")}</option>
-          </select>
+          <span className="lbl" id="q-diff-l">{t("q_diff")}</span>
+          <div className="seg-pick" role="radiogroup" aria-labelledby="q-diff-l">
+            {(["EASY", "MEDIUM", "HARD"] as const).map((d) => (
+              <label key={d}><input type="radio" name="difficulty" value={d} defaultChecked={(q?.difficulty ?? "MEDIUM") === d} />{t(`d_${d}`)}</label>
+            ))}
+          </div>
         </div>
         <div className="field">
-          <label htmlFor="q-diff">{t("q_diff")}</label>
-          <select id="q-diff" name="difficulty" defaultValue={q?.difficulty ?? "MEDIUM"}>
-            {(["EASY", "MEDIUM", "HARD"] as const).map((d) => <option key={d} value={d}>{t(`d_${d}`)}</option>)}
-          </select>
+          <span className="lbl" id="q-type-l">{t("q_type")}</span>
+          <div className="seg-pick" role="radiogroup" aria-labelledby="q-type-l">
+            {(["MCQ", "NUM"] as const).map((v) => (
+              <label key={v}><input type="radio" name="type" value={v} checked={type === v} onChange={() => setType(v)} />{t(v === "MCQ" ? "q_mcq" : "q_num")}</label>
+            ))}
+          </div>
         </div>
         <div className="field">
           <label htmlFor="q-topic">{t("q_topic")} *</label>
           <input id="q-topic" name="topic" type="text" maxLength={80} required list="q-topics" defaultValue={q?.topic ?? ""} placeholder="Algebra, Transitions…" />
           <datalist id="q-topics">{topics.map((x) => <option key={x} value={x} />)}</datalist>
         </div>
-        <p className="muted full" style={{ fontSize: 13, margin: 0 }}>{t("q_math_hint")}</p>
+        <details className="field full qf-more" open={!!q?.passage}>
+          <summary>{t("q_more_passage")}</summary>
+          <textarea id="q-pass" name="passage" aria-label={t("q_passage")} defaultValue={q?.passage ?? ""} />
+        </details>
         <div className="field full">
-          <label htmlFor="q-pass">{t("q_passage")}</label>
-          <textarea id="q-pass" name="passage" defaultValue={q?.passage ?? ""} />
+          <label htmlFor="q-stem">{t("q_stem")} *</label>
+          <textarea id="q-stem" name="stem" defaultValue={q?.stem ?? ""} required rows={3} />
+          <span className="hint">{t("q_math_hint")}</span>
         </div>
-        <div className="field full">
-          <label htmlFor="q-stem">{t("q_stem")}</label>
-          <textarea id="q-stem" name="stem" defaultValue={q?.stem ?? ""} required />
-        </div>
-        <div className="field full">
-          <label htmlFor="q-img">{t("q_image")}</label>
+        {type === "MCQ" ? (
+          <fieldset className="field full qf-opts">
+            <legend className="lbl">{t("q_correct_pick")}</legend>
+            {[0, 1, 2, 3].map((i) => (
+              <label className="qf-opt" key={i}>
+                <input type="radio" name="correct" value={i} defaultChecked={(q?.type === "MCQ" ? q.answer : "0") === String(i)} aria-label={`${t("q_correct")}: ${"ABCD"[i]}`} />
+                <b>{"ABCD"[i]}</b>
+                <input id={`q-o${i}`} name={`o${i}`} type="text" defaultValue={q?.options[i] ?? ""} aria-label={t("q_opt", "ABCD"[i])} />
+              </label>
+            ))}
+          </fieldset>
+        ) : (
+          <div className="field">
+            <label htmlFor="q-n">{t("q_correct")}</label>
+            <input id="q-n" name="numans" type="text" defaultValue={q?.type === "NUM" ? q.answer : ""} placeholder="60, 0.75, 3/4" />
+          </div>
+        )}
+        <details className="field full qf-more" open={!!q?.imageId}>
+          <summary>{t("q_more_image")}</summary>
           <input
-            id="q-img" name="image" type="file" accept="image/png,image/jpeg,image/webp,image/gif"
+            id="q-img" name="image" type="file" accept="image/png,image/jpeg,image/webp,image/gif" aria-label={t("q_image")}
             onChange={(e) => {
               const f = e.target.files?.[0];
               setPreview(f ? URL.createObjectURL(f) : null);
@@ -80,39 +101,21 @@ export function QuestionForm({ locale, q, tests, ai = false, topics = [] }: { lo
           {q?.imageId && !preview && (
             <label className="row" style={{ gap: 8 }}><input type="checkbox" name="removeImage" value="1" /> {t("q_image_rm")}</label>
           )}
-        </div>
-        {type === "MCQ" ? (
-          <>
-            {[0, 1, 2, 3].map((i) => (
-              <div className="field" key={i}>
-                <label htmlFor={`q-o${i}`}>{t("q_opt", "ABCD"[i])}</label>
-                <input id={`q-o${i}`} name={`o${i}`} type="text" defaultValue={q?.options[i] ?? ""} />
-              </div>
-            ))}
-            <div className="field">
-              <label htmlFor="q-c">{t("q_correct")}</label>
-              <select id="q-c" name="correct" defaultValue={q?.type === "MCQ" ? q.answer : "0"}>
-                {[0, 1, 2, 3].map((i) => <option key={i} value={i}>{"ABCD"[i]}</option>)}
-              </select>
-            </div>
-          </>
-        ) : (
-          <div className="field">
-            <label htmlFor="q-n">{t("q_correct")}</label>
-            <input id="q-n" name="numans" type="text" defaultValue={q?.type === "NUM" ? q.answer : ""} placeholder="60, 0.75, 3/4" />
-          </div>
-        )}
-        <div className="field full"><LangFields prefix="ex" id="q-ex" label={t("q_ex_l")} values={q?.explanation ?? {}} locale={locale} ai={ai} multiline /></div>
-        <p className="muted full" style={{ fontSize: 13, marginTop: -8 }}>{t("q_ex_hint")}</p>
+        </details>
+        <details className="field full qf-more" open={!!q && Object.values(q.explanation ?? {}).some(Boolean)}>
+          <summary>{t("q_more_ex")}</summary>
+          <LangFields prefix="ex" id="q-ex" label={t("q_ex_l")} values={q?.explanation ?? {}} locale={locale} ai={ai} multiline />
+          <p className="muted" style={{ fontSize: 13 }}>{t("q_ex_hint")}</p>
+        </details>
         {!q && tests.length > 0 && (
-          <div className="field full">
-            <span className="lbl">{t("ad_tests")}</span>
+          <details className="field full qf-more">
+            <summary>{t("q_more_tests")}</summary>
             <div className="days">
               {tests.map((x) => (
                 <label key={x.id}><input type="checkbox" name="addTo" value={x.id} /> {x.name}</label>
               ))}
             </div>
-          </div>
+          </details>
         )}
         {state.error && <div className="err full" role="alert">{state.error}</div>}
       </div>

@@ -5,7 +5,7 @@ import { overLimit } from "@/lib/rate-limit";
 import { db } from "@/lib/db";
 import { audit, can } from "@/lib/staff";
 import { getT, isLocale, type Locale } from "@/lib/i18n";
-import { AiError, aiEnabled, extractQuestionsFromPdf, generateQuestions, translateTexts, type DraftQuestion } from "@/lib/ai";
+import { AiError, aiEnabled, extractQuestionsFromPdf, generateQuestions, translateTexts, type DraftQuestion, type ImageMime } from "@/lib/ai";
 import { loadKeys } from "@/lib/keys";
 
 export type TranslateResult = { error?: string; result?: Record<string, Record<Locale, string>> };
@@ -84,6 +84,13 @@ export async function generateDrafts(_p: AiQState, fd: FormData): Promise<AiQSta
   }
 }
 
+function sniffShot(b: Buffer): ImageMime | null {
+  if (b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return "image/png";
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "image/jpeg";
+  if (b.subarray(0, 4).toString("latin1") === "RIFF" && b.subarray(8, 12).toString("latin1") === "WEBP") return "image/webp";
+  return null;
+}
+
 export async function extractDrafts(_p: AiQState, fd: FormData): Promise<AiQState> {
   const locale: Locale = isLocale(String(fd.get("locale"))) ? (String(fd.get("locale")) as Locale) : "uz";
   const t = getT(locale);
@@ -95,11 +102,13 @@ export async function extractDrafts(_p: AiQState, fd: FormData): Promise<AiQStat
   const file = fd.get("pdf");
   if (!(file instanceof File) || !file.size || file.size > 20 * 1024 * 1024) return { error: t("ai_bad_pdf") };
   const buf = Buffer.from(await file.arrayBuffer());
-  if (buf.subarray(0, 5).toString("latin1") !== "%PDF-") return { error: t("ai_bad_pdf") };
+  // A PDF, or a screenshot (PNG / JPEG / WEBP, up to 5 MB): checked by the file's first bytes, not its name.
+  const image = sniffShot(buf);
+  if (buf.subarray(0, 5).toString("latin1") !== "%PDF-" && !(image && buf.length <= 5 * 1024 * 1024)) return { error: t("ai_bad_pdf") };
   try {
-    const list = await extractQuestionsFromPdf(buf, { section: pickOf(SECTIONS, fd.get("section")), extra: String(fd.get("extra") ?? "") });
+    const list = await extractQuestionsFromPdf(buf, { section: pickOf(SECTIONS, fd.get("section")), extra: String(fd.get("extra") ?? ""), image: image ?? undefined });
     const n = await saveDrafts(list, "pdf");
-    await audit(a, "question.ai_pdf", `${n}`, file.name.slice(0, 100));
+    await audit(a, image ? "question.ai_image" : "question.ai_pdf", `${n}`, file.name.slice(0, 100));
     revalidatePath(`/${locale}/admin/questions`);
     return n ? { created: n } : { error: t("ai_none") };
   } catch (e) {

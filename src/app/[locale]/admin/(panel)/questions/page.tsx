@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { resolveLocale } from "@/lib/locale";
-import { requireArea } from "@/lib/staff";
+import { isAdminRole, requireArea } from "@/lib/staff";
+import { loadKeys } from "@/lib/keys";
 import { answerLabel } from "@/lib/scoring";
 import { aiEnabled } from "@/lib/ai";
 import { ArmButton, SavedNote } from "@/components/admin/controls";
@@ -19,7 +20,8 @@ export default async function Questions({
   params, searchParams,
 }: { params: Promise<{ locale: string }>; searchParams: Promise<{ saved?: string; s?: string; q?: string; d?: string; tp?: string; imported?: string; page?: string }> }) {
   const { locale, t } = await resolveLocale(params);
-  await requireArea(locale, "questions");
+  const me = await requireArea(locale, "questions");
+  await loadKeys();
   const sp = await searchParams;
   const sec = (SECS as readonly string[]).includes(sp.s ?? "") ? sp.s! : "all";
   const q = (sp.q ?? "").trim();
@@ -51,7 +53,8 @@ export default async function Questions({
         <h2>{t("bank_h")}</h2>
         <div className="row">
           <Link className="btn sm ghost" href={`/${locale}/admin/questions/import`}>{t("imp_h")}</Link>
-          <AiQuestions locale={locale} enabled={aiEnabled()} topics={topics.map((x) => x.topic)} />
+          <AiQuestions locale={locale} enabled={aiEnabled()} topics={topics.map((x) => x.topic)} canSetup={isAdminRole(me)} />
+          {aiEnabled() && <AiQuestions locale={locale} enabled start="pdf" label={t("q_import")} topics={topics.map((x) => x.topic)} />}
           <Link className="btn sm" href={`/${locale}/admin/questions/new`}>{t("add_q")}</Link>
         </div>
       </div>

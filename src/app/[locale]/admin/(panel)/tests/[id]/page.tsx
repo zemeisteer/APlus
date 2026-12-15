@@ -8,10 +8,12 @@ import { aiEnabled } from "@/lib/ai";
 import { LangFields } from "@/components/admin/LangFields";
 import { TestSource } from "@/components/admin/TestSource";
 import { saveTest } from "@/actions/admin";
+import { loadKeys } from "@/lib/keys";
 
 export default async function TestEdit({ params }: { params: Promise<{ locale: string; id: string }> }) {
   const { locale, t } = await resolveLocale(params);
   await requireArea(locale, "tests");
+  await loadKeys();
   const { id } = await params;
   const test = await db.test.findUnique({ where: { id }, include: { questions: true } });
   if (!test) notFound();

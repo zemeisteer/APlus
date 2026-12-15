@@ -8,21 +8,25 @@ import { Modal } from "./ui";
 import { toast } from "./feedback";
 
 /** "Create with AI": write questions on a topic or pull them out of a PDF. Everything lands in Drafts. */
-export function AiQuestions({ locale, enabled, topics }: { locale: Locale; enabled: boolean; topics: string[] }) {
+export function AiQuestions({ locale, enabled, topics, start = "gen", label, canSetup = false }: {
+  locale: Locale; enabled: boolean; topics: string[]; start?: "gen" | "pdf"; label?: string; canSetup?: boolean;
+}) {
   const t = getT(locale);
   const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState<"gen" | "pdf">("gen");
+  const [tab, setTab] = useState<"gen" | "pdf">(start);
   if (!enabled) {
+    // Shown, but switched off, with the reason and (for administrators) where to connect the key.
     return (
-      <button type="button" className="btn sm ghost" disabled title={t("ai_off")} aria-describedby="ai-off-tip">
-        ✦ {t("ai_btn")}
-        <span id="ai-off-tip" className="sr-only">{t("ai_off")}</span>
-      </button>
+      <span className="ai-off">
+        <button type="button" className="btn sm ghost" disabled aria-describedby="ai-off-tip">✦ {label ?? t("ai_btn")}</button>
+        <span id="ai-off-tip" className="ai-off-note">{t("ai_off_short")}</span>
+        {canSetup && <a className="btn sm text" href={`/${locale}/admin/settings/keys`}>{t("ai_connect")}</a>}
+      </span>
     );
   }
   return (
     <>
-      <button type="button" className="btn sm ghost" onClick={() => setOpen(true)}>✦ {t("ai_btn")}</button>
+      <button type="button" className="btn sm ghost" onClick={() => setOpen(true)}>✦ {label ?? t("ai_btn")}</button>
       {open && (
         <Modal title={t("ai_h")} onClose={() => setOpen(false)} locale={locale} wide>
           <p className="note" style={{ marginTop: 0 }}>{t("ai_lead")}</p>
@@ -87,7 +91,7 @@ function AiForm({ locale, kind, topics, onDone }: { locale: Locale; kind: "gen" 
           <>
             <div className="field full">
               <label htmlFor="ai-pdf">{t("ai_pdf")} *</label>
-              <input id="ai-pdf" name="pdf" type="file" accept="application/pdf,.pdf" required />
+              <input id="ai-pdf" name="pdf" type="file" accept="application/pdf,.pdf,image/png,image/jpeg,image/webp" required />
               <span className="hint">{t("ai_pdf_hint")}</span>
             </div>
             <div className="field">

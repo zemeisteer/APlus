@@ -187,8 +187,10 @@ export async function generateQuestions(p: { topic: string; section: "RW" | "MAT
   return normalizeDrafts(res.questions.map((q) => ({ ...q, section: p.section, difficulty: p.difficulty }))).slice(0, count);
 }
 
-/** Pulls the questions out of a PDF (a worksheet or a practice test). They are saved as drafts. */
-export async function extractQuestionsFromPdf(pdf: Buffer, hint: { section?: "RW" | "MATH"; extra?: string }): Promise<DraftQuestion[]> {
+export type ImageMime = "image/png" | "image/jpeg" | "image/webp";
+
+/** Pulls the questions out of a PDF or a screenshot (a worksheet or a practice test). They are saved as drafts. */
+export async function extractQuestionsFromPdf(pdf: Buffer, hint: { section?: "RW" | "MATH"; extra?: string; image?: ImageMime }): Promise<DraftQuestion[]> {
   const system = [
     "You turn SAT practice material from a PDF into structured questions for a question bank.",
     "Copy each question's wording, passage and options exactly as printed; fix only obvious OCR mistakes.",
@@ -198,7 +200,7 @@ export async function extractQuestionsFromPdf(pdf: Buffer, hint: { section?: "RW
     FORMAT_RULES,
   ].join("\n");
   const ask = [
-    "Extract every question from this PDF.",
+    `Extract every question from this ${hint.image ? "screenshot" : "PDF"}.`,
     hint.section ? `All questions are ${hint.section === "RW" ? "Reading and Writing (RW)" : "Math (MATH)"}.` : "Decide the section (RW or MATH) for each question.",
     hint.extra?.trim() ? `Notes from the teacher: ${hint.extra.trim().slice(0, 1000)}` : "",
   ].filter(Boolean).join("\n");
@@ -206,7 +208,9 @@ export async function extractQuestionsFromPdf(pdf: Buffer, hint: { section?: "RW
     QList,
     system,
     [
-      { type: "document", source: { type: "base64", media_type: "application/pdf", data: pdf.toString("base64") } },
+      hint.image
+        ? { type: "image", source: { type: "base64", media_type: hint.image, data: pdf.toString("base64") } }
+        : { type: "document", source: { type: "base64", media_type: "application/pdf", data: pdf.toString("base64") } },
       { type: "text", text: ask },
     ],
     64000,

@@ -10,10 +10,12 @@ import { LangFields, TranslateBar } from "@/components/admin/LangFields";
 import { NewGroupButton } from "@/components/admin/GroupForm";
 import { TimeInput } from "@/components/admin/ui";
 import { saveCourse } from "@/actions/admin";
+import { loadKeys } from "@/lib/keys";
 
 export default async function CourseEdit({ params, searchParams }: { params: Promise<{ locale: string; id: string }>; searchParams: Promise<{ err?: string }> }) {
   const { locale, t } = await resolveLocale(params);
   await requireArea(locale, "courses");
+  await loadKeys();
   const { id } = await params;
   const found = id === "new" ? null : await db.course.findUnique({ where: { id } });
   if (id !== "new" && !found) notFound();
