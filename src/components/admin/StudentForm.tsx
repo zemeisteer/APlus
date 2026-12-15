@@ -22,7 +22,7 @@ export function StudentFormButton({
 }: { locale: Locale; groups: { id: string; name: string }[]; student?: StudentData; cls?: string }) {
   const t = getT(locale);
   const [open, setOpen] = useState(false);
-  const [pw, setPw] = useState<{ pw: string; id?: string } | null>(null);
+  const [pw, setPw] = useState<{ pw: string; id?: string; login?: string } | null>(null);
   const router = useRouter();
   return (
     <>
@@ -37,12 +37,12 @@ export function StudentFormButton({
           onClose={() => setOpen(false)}
           onDone={(r) => {
             setOpen(false);
-            if (r.password) setPw({ pw: r.password, id: r.studentId });
+            if (r.password) setPw({ pw: r.password, id: r.studentId, login: r.login });
             else { toast(t("stu_saved")); router.refresh(); }
           }}
         />
       )}
-      {pw && <PasswordModal pw={pw.pw} studentId={pw.id} locale={locale} onClose={() => { setPw(null); router.refresh(); }} />}
+      {pw && <PasswordModal pw={pw.pw} login={pw.login} studentId={pw.id} locale={locale} onClose={() => { setPw(null); router.refresh(); }} />}
     </>
   );
 }

@@ -72,7 +72,7 @@ body.noscroll{overflow:hidden}
 .btn.wide{width:100%}
 
 /* ---------- form controls: one style for every input, select and picker ---------- */
-.ashell :is(input[type=text],input[type=tel],input[type=email],input[type=number],input[type=password],input[type=time],input[type=date],input[type=search],input[type=url],select,textarea),
+.ashell :is(input:not([type]),input[type=text],input[type=tel],input[type=email],input[type=number],input[type=password],input[type=time],input[type=date],input[type=search],input[type=url],select,textarea),
 .alogin :is(input,select){width:100%;padding:10px 13px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);font-weight:500;font-size:15px;min-height:44px;transition:border-color .12s,box-shadow .12s}
 .ashell :is(input,select,textarea):hover:not(:disabled):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]){border-color:color-mix(in srgb,var(--ink) 35%,var(--line))}
 .ashell :is(input,select,textarea):focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 45%,transparent)}
@@ -350,3 +350,19 @@ form.settings .lf-bar{margin-top:6px}
 .total-box b{font:700 26px var(--display);letter-spacing:-.03em}
 .total-box span{color:var(--muted);font-size:13px}
 @media (max-width:720px){.rform{grid-template-columns:minmax(0,1fr)}}
+
+/* source pills: a radio dot that fills in, so the choice is obvious */
+.src-pill{padding:8px 14px 8px 10px}
+.pill-dot{width:16px;height:16px;border-radius:50%;border:2px solid currentColor;display:inline-grid;place-items:center;opacity:.55;flex:none}
+.pill:has(input:checked) .pill-dot{opacity:1;border-color:#0F1B33}
+.pill:has(input:checked) .pill-dot::after{content:"";width:8px;height:8px;border-radius:50%;background:#0F1B33}
+.pill:has(input:checked){box-shadow:3px 3px 0 #0F1B33}
+
+/* temporary password dialog */
+.pw-modal{max-width:520px}
+.pw-creds{display:grid;grid-template-columns:auto 1fr;gap:12px 18px;align-items:center;margin:0}
+.pw-creds dt{font-size:13px;color:var(--muted);font-weight:600}
+.pw-creds dd{margin:0;font-weight:700;font-size:16px;overflow-wrap:anywhere}
+.pw-creds .pwbox{font-size:22px;padding:8px 14px}
+.pw-url{font-size:13px!important;font-weight:600!important;color:var(--muted)}
+@media (max-width:520px){.pw-creds{grid-template-columns:1fr;gap:4px}.pw-creds dd{margin-bottom:10px}}

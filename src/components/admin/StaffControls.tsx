@@ -15,21 +15,22 @@ export function AddStaffButton({ locale }: { locale: Locale }) {
   const t = getT(locale);
   const [open, setOpen] = useState(false);
   const [pw, setPw] = useState<string | null>(null);
+  const [login, setLogin] = useState<string | undefined>();
   const router = useRouter();
   return (
     <>
       <button type="button" className="btn sm" onClick={() => setOpen(true)}>+ {t("stf_new")}</button>
-      {open && <AddStaffModal locale={locale} onClose={() => setOpen(false)} onDone={(p) => { setOpen(false); setPw(p); }} />}
-      {pw && <PasswordModal pw={pw} locale={locale} staff onClose={() => { setPw(null); router.refresh(); }} />}
+      {open && <AddStaffModal locale={locale} onClose={() => setOpen(false)} onDone={(p, l) => { setOpen(false); setPw(p); setLogin(l); }} />}
+      {pw && <PasswordModal pw={pw} login={login} locale={locale} staff onClose={() => { setPw(null); router.refresh(); }} />}
     </>
   );
 }
 
-function AddStaffModal({ locale, onClose, onDone }: { locale: Locale; onClose: () => void; onDone: (pw: string) => void }) {
+function AddStaffModal({ locale, onClose, onDone }: { locale: Locale; onClose: () => void; onDone: (pw: string, login?: string) => void }) {
   const t = getT(locale);
   const [state, action, pending] = useActionState<PwResult, FormData>(createStaff, {});
   useEffect(() => {
-    if (state.password) onDone(state.password);
+    if (state.password) onDone(state.password, state.login);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
   return (

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { noReset } from "@/components/noReset";
 import { confirmDialog, toast } from "./feedback";
+import { formatPhone } from "@/lib/phone";
 import { getT, type Locale } from "@/lib/i18n";
 import type { DictKey } from "@/lib/i18n/dict";
 import {
@@ -73,15 +74,27 @@ export function Toggle({ checked, action, label }: { checked: boolean; action: (
   return <input type="checkbox" defaultChecked={checked} disabled={pending} aria-label={label} onChange={(e) => { const v = e.target.checked; start(async () => { await action(v); }); }} />;
 }
 
-export function PasswordModal({ pw, locale, studentId, onClose, staff }: { pw: string; locale: Locale; studentId?: string; onClose: () => void; staff?: boolean }) {
+export function PasswordModal({ pw, locale, studentId, onClose, staff, login }: { pw: string; locale: Locale; studentId?: string; onClose: () => void; staff?: boolean; login?: string }) {
   const t = getT(locale);
+  const [copied, setCopied] = useState(false);
+  const shown = login ? (staff ? login : formatPhone(login)) : "";
+  const url = typeof window === "undefined" ? "" : `${window.location.origin}/${locale}${staff ? "/admin/login" : "/login"}`;
+  const copy = async () => {
+    const text = [shown && `${t(staff ? "pw_login_email" : "pw_login_phone")}: ${shown}`, `${t("pw_login_pw")}: ${pw}`, url && `${t("pw_login_where")}: ${url}`].filter(Boolean).join("\n");
+    try { await navigator.clipboard.writeText(text); setCopied(true); } catch { /* clipboard blocked */ }
+  };
   return (
-    <div className="modal-bg" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="pw-h">
+    <div className="modal-bg center" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="modal pw-modal" role="dialog" aria-modal="true" aria-labelledby="pw-h">
         <h3 id="pw-h">{t("temp_pw_h")}</h3>
-        <div className="pwbox">{pw}</div>
-        <p className="muted" style={{ marginTop: 14 }}>{t("temp_pw_txt")}</p>
+        <dl className="pw-creds">
+          {shown && (<><dt>{t(staff ? "pw_login_email" : "pw_login_phone")}</dt><dd className="mono">{shown}</dd></>)}
+          <dt>{t("pw_login_pw")}</dt><dd><span className="pwbox">{pw}</span></dd>
+          {url && (<><dt>{t("pw_login_where")}</dt><dd className="mono pw-url">{url}</dd></>)}
+        </dl>
+        <p className="muted" style={{ marginTop: 14 }}>{t(staff ? "temp_pw_txt_staff" : "temp_pw_txt2")}</p>
         <div className="row end">
+          <button type="button" className="btn ghost" onClick={copy}>{copied ? `✓ ${t("pw_copied")}` : t("pw_copy")}</button>
           {studentId && !staff && <Link className="btn ghost" href={`/${locale}/admin/students/${studentId}`}>{t("open")}</Link>}
           <button className="btn" onClick={onClose} autoFocus>{t("close")}</button>
         </div>
@@ -104,7 +117,7 @@ function PwAction({ run, label, locale, cls, staff }: { run: () => Promise<PwRes
       >
         {label}
       </button>
-      {res?.password && <PasswordModal pw={res.password} locale={locale} studentId={res.studentId} staff={staff} onClose={() => { setRes(null); router.refresh(); }} />}
+      {res?.password && <PasswordModal pw={res.password} login={res.login} locale={locale} studentId={res.studentId} staff={staff} onClose={() => { setRes(null); router.refresh(); }} />}
     </>
   );
 }

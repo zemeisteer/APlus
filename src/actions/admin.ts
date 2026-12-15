@@ -22,7 +22,7 @@ import { deviceRemembered, startChallenge } from "@/lib/two-factor";
 import { finishStaffLogin } from "@/lib/staff-login";
 
 export type FormState = { error?: string; ok?: string; twofa?: boolean };
-export type PwResult = { password?: string; error?: string; studentId?: string; ok?: boolean };
+export type PwResult = { password?: string; error?: string; studentId?: string; ok?: boolean; login?: string };
 
 const loc = (fd: FormData): Locale => {
   const l = String(fd.get("locale"));
@@ -179,7 +179,7 @@ export async function applicationToStudent(id: string, locale: string): Promise<
   await db.application.update({ where: { id }, data: { status: "ENROLLED" } });
   await audit(a, "student.create", s.name, `from ${app.ref}`);
   // No revalidation here: the page refreshes after the admin closes the password dialog.
-  return { password, studentId: s.id };
+  return { password, studentId: s.id, login: s.phone };
 }
 
 /* ---------- students ---------- */
@@ -235,7 +235,7 @@ export async function saveStudent(_p: PwResult, fd: FormData): Promise<PwResult>
   await db.application.updateMany({ where: { phone, studentId: null }, data: { studentId: s.id } });
   await audit(a, "student.create", s.name);
   refresh(locale);
-  return { password, studentId: s.id };
+  return { password, studentId: s.id, login: s.phone };
 }
 
 export async function resetStudentPassword(id: string, locale: string): Promise<PwResult> {
@@ -246,7 +246,7 @@ export async function resetStudentPassword(id: string, locale: string): Promise<
   await destroyAllSessions("STUDENT", id);
   await audit(a, "student.password_reset", st.name);
   refresh(locale);
-  return { password, studentId: id };
+  return { password, studentId: id, login: st.phone };
 }
 
 export async function deleteStudent(id: string, locale: string) {
@@ -676,7 +676,7 @@ export async function createStaff(_p: PwResult, fd: FormData): Promise<PwResult>
   const s = await db.admin.create({ data: { name, email, role, passwordHash: await hashPassword(password), mustChangePassword: true } });
   await audit(a, "staff.create", email, role);
   refresh(locale);
-  return { password, studentId: s.id };
+  return { password, studentId: s.id, login: s.email };
 }
 
 export async function resetStaffPassword(id: string, locale: string): Promise<PwResult> {
@@ -686,7 +686,7 @@ export async function resetStaffPassword(id: string, locale: string): Promise<Pw
   await destroyAllSessions("ADMIN", id);
   await audit(a, "staff.password_reset", s.email);
   refresh(locale);
-  return { password, studentId: id };
+  return { password, studentId: id, login: s.email };
 }
 
 /* ---------- sessions ---------- */

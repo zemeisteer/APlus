@@ -43,7 +43,7 @@ function AddApplicationModal({ locale, courses, onClose }: { locale: Locale; cou
         <div className="form-grid">
           <div className="field">
             <label htmlFor="ap-name">{t("fld_name")} *</label>
-            <input id="ap-name" name="name" required autoComplete="off" />
+            <input id="ap-name" name="name" type="text" required autoComplete="off" placeholder={t("ap_name_ph")} minLength={2} maxLength={120} />
           </div>
           <div className="field">
             <label htmlFor="ap-phone">{t("fld_phone")} *</label>
@@ -53,8 +53,9 @@ function AddApplicationModal({ locale, courses, onClose }: { locale: Locale; cou
             <span className="lbl" id="ap-src">{t("app_source")}</span>
             <div className="pills" role="radiogroup" aria-labelledby="ap-src">
               {SOURCES.filter((s) => s !== "WEBSITE").map((s) => (
-                <label key={s} className="pill">
+                <label key={s} className="pill src-pill">
                   <input type="radio" name="source" value={s} defaultChecked={s === "PHONE"} />
+                  <span className="pill-dot" aria-hidden="true" />
                   {t(`src_${s}`)}
                 </label>
               ))}
@@ -115,6 +116,8 @@ export function Board({ locale, cards }: { locale: Locale; cards: BoardCard[] })
   const [, start] = useTransition();
   useEffect(() => setItems(cards), [cards]);
   const move = (id: string, to: Status) => {
+    // The card is re-mounted in its new column, so its dragend never fires: clear the drag state here.
+    setDrag(null);
     const c = items.find((x) => x.id === id);
     if (!c || c.status === to) return;
     setItems((xs) => xs.map((x) => (x.id === id ? { ...x, status: to } : x)));

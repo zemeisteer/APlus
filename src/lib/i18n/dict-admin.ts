@@ -335,4 +335,13 @@ export const ADMIN_DICT = {
   res_stats_n: ["Natijalar soni", "Results", "Результатов"],
   res_view_cert: ["Sertifikatni ko‘rish", "View score report", "Смотреть сертификат"],
   res_verified: ["Sertifikat bilan", "With score report", "С сертификатом"],
+  ap_name_ph: ["Masalan: Aziza Rahmonova", "e.g. Aziza Rahmonova", "Напр.: Азиза Рахмонова"],
+  pw_login_phone: ["Login (telefon)", "Login (phone)", "Логин (телефон)"],
+  pw_login_email: ["Login (email)", "Login (email)", "Логин (email)"],
+  pw_login_pw: ["Vaqtinchalik parol", "Temporary password", "Временный пароль"],
+  pw_login_where: ["Kirish sahifasi", "Sign-in page", "Страница входа"],
+  pw_copy: ["Hammasini nusxalash", "Copy all", "Копировать всё"],
+  pw_copied: ["Nusxalandi", "Copied", "Скопировано"],
+  temp_pw_txt2: ["O‘quvchiga yuboring: u kirish sahifasida telefon raqami va shu parol bilan kiradi, so‘ng parolni o‘zi almashtiradi. Parol faqat hozir ko‘rsatiladi.", "Send this to the student: they sign in with this phone number and password, then choose their own password. The password is shown only now.", "Отправьте ученику: он входит по этому номеру и паролю, затем меняет пароль. Пароль показывается только сейчас."],
+  temp_pw_txt_staff: ["Xodimga yuboring: u email va shu parol bilan kiradi, so‘ng parolni almashtiradi. Parol faqat hozir ko‘rsatiladi.", "Send this to the staff member: they sign in with this email and password, then change it. Shown only now.", "Отправьте сотруднику: вход по email и этому паролю, затем смена пароля. Показывается только сейчас."],
 } as const satisfies Record<string, readonly [string, string, string]>;
