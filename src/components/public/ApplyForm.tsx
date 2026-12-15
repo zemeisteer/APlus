@@ -1,4 +1,5 @@
 "use client";
+import { PhoneInput } from "@/components/PhoneInput";
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { noReset } from "@/components/noReset";
@@ -39,7 +40,7 @@ export function ApplyForm({ locale, courses, preset, stamp }: { locale: Locale; 
         </div>
         <div className={`field${e.phone ? " bad" : ""}`}>
           <label htmlFor="a-phone">{t("f_phone")}</label>
-          <input id="a-phone" name="phone" type="tel" placeholder="+998 __ ___ __ __" autoComplete="tel" required />
+          <PhoneInput id="a-phone" name="phone" autoComplete="tel" required />
           <div className="err">{e.phone}</div>
         </div>
         <div className="field">

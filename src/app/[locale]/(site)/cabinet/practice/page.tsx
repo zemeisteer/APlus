@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireStudent } from "@/lib/auth";
 import { resolveLocale } from "@/lib/locale";
@@ -20,7 +19,6 @@ export default async function PracticePage({ params }: { params: Promise<{ local
       <div className="page-head">
         <div className="ahead" style={{ margin: 0 }}>
           <h2>{t("pr_h")}</h2>
-          <Link className="btn ghost sm" href={`/${locale}/cabinet`}>{t("r_back")}</Link>
         </div>
         <p>{t("pr_lead")}</p>
       </div>

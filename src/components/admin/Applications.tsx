@@ -1,4 +1,5 @@
 "use client";
+import { PhoneInput } from "@/components/PhoneInput";
 import { useActionState, useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -46,7 +47,7 @@ function AddApplicationModal({ locale, courses, onClose }: { locale: Locale; cou
           </div>
           <div className="field">
             <label htmlFor="ap-phone">{t("fld_phone")} *</label>
-            <input id="ap-phone" name="phone" type="tel" placeholder="+998 __ ___ __ __" required />
+            <PhoneInput id="ap-phone" name="phone" required />
           </div>
           <div className="field full">
             <span className="lbl" id="ap-src">{t("app_source")}</span>

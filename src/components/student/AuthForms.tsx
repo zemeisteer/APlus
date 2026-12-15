@@ -1,4 +1,5 @@
 "use client";
+import { PhoneInput } from "@/components/PhoneInput";
 import { useActionState } from "react";
 import Link from "next/link";
 import { noReset } from "@/components/noReset";
@@ -16,7 +17,7 @@ export function LoginForm({ locale }: { locale: Locale }) {
       <div className="form-grid">
         <div className="field full">
           <label htmlFor="l-phone">{t("f_phone")}</label>
-          <input id="l-phone" name="phone" type="tel" placeholder="+998 __ ___ __ __" autoComplete="tel" required />
+          <PhoneInput id="l-phone" name="phone" autoComplete="tel" required />
         </div>
         <div className="field full">
           <label htmlFor="l-pw">{t("f_password")}</label>
@@ -47,7 +48,7 @@ export function RegisterForm({ locale }: { locale: Locale }) {
         </div>
         <div className="field full">
           <label htmlFor="r-phone">{t("f_phone")}</label>
-          <input id="r-phone" name="phone" type="tel" placeholder="+998 __ ___ __ __" autoComplete="tel" required />
+          <PhoneInput id="r-phone" name="phone" autoComplete="tel" required />
         </div>
         <div className="field">
           <label htmlFor="r-pw">{t("f_password")}</label>
@@ -106,7 +107,7 @@ export function DeleteAccountForm({ locale }: { locale: Locale }) {
       <div className="form-grid">
         <div className="field">
           <label htmlFor="d-phone">{t("f_phone")}</label>
-          <input id="d-phone" name="phone" type="tel" autoComplete="tel" required />
+          <PhoneInput id="d-phone" name="phone" autoComplete="tel" required />
         </div>
         <div className="field">
           <label htmlFor="d-pw">{t("f_password")}</label>

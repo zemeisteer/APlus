@@ -22,11 +22,14 @@ export function Header({ locale, name, logoId }: { locale: Locale; name: string;
           <span className="nm">{name}</span>
         </Link>
         <nav className={`main${open ? " open" : ""}`} aria-label="Main">
-          {NAV.map(([href, key]) => (
+          {NAV.filter(([href]) => href !== "/cabinet").map(([href, key]) => (
             <Link key={key} href={`/${locale}${href}`} aria-current={isCur(href) ? "page" : undefined}>
               {t(key)}
             </Link>
           ))}
+          <Link className="only-m" href={`/${locale}/cabinet`} aria-current={isCur("/cabinet") ? "page" : undefined}>
+            {t("nav_cabinet")}
+          </Link>
           <Link className="only-m" href={`/${locale}/apply`} aria-current={isCur("/apply") ? "page" : undefined}>
             {t("nav_apply")}
           </Link>
@@ -49,6 +52,14 @@ export function Header({ locale, name, logoId }: { locale: Locale; name: string;
             </a>
           ))}
         </div>
+        <Link
+          className="btn sm ghost hdr-cta hdr-cab"
+          href={`/${locale}/cabinet`}
+          aria-current={isCur("/cabinet") || isCur("/login") ? "page" : undefined}
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>
+          {t("nav_cabinet")}
+        </Link>
         <Link className="btn sm accent hdr-cta" href={`/${locale}/apply`}>
           {t("nav_apply")}
         </Link>

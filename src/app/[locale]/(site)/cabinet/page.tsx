@@ -11,7 +11,7 @@ import { finalizeExpired, testPool, testQuestionIds } from "@/lib/tests";
 import { Heatmap } from "@/components/Heatmap";
 import { SectionChart, TotalChart } from "@/components/Chart";
 import { Bars } from "@/components/cards";
-import { logoutStudent, setTarget } from "@/actions/student";
+import { setTarget } from "@/actions/student";
 import { startTest } from "@/actions/test";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -49,14 +49,6 @@ export default async function Cabinet({ params, searchParams }: { params: Promis
       <div className="page-head">
         <div className="ahead" style={{ margin: 0 }}>
           <h2>{t("hello", s.name)}</h2>
-          <div className="row">
-            <Link className="btn ghost sm" href={`/${locale}/cabinet/payments`}>{t("pay_h")}</Link>
-            <Link className="btn ghost sm" href={`/${locale}/cabinet/password`}>{t("acc_settings")}</Link>
-            <form action={logoutStudent}>
-              <input type="hidden" name="locale" value={locale} />
-              <button className="btn ghost sm">{t("logout")}</button>
-            </form>
-          </div>
         </div>
       </div>
       {s.mustChangePassword && (

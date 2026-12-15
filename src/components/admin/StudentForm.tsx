@@ -1,4 +1,5 @@
 "use client";
+import { PhoneInput } from "@/components/PhoneInput";
 import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getT, type Locale } from "@/lib/i18n";
@@ -69,11 +70,11 @@ function StudentFormModal({
             </div>
             <div className="field">
               <label htmlFor="sf-phone">{t("fld_phone")} *</label>
-              <input id="sf-phone" name="phone" type="tel" defaultValue={s?.phone} placeholder="+998 __ ___ __ __" required />
+              <PhoneInput id="sf-phone" name="phone" defaultValue={s?.phone} required />
             </div>
             <div className="field">
               <label htmlFor="sf-pphone">{t("fld_parent_phone")}</label>
-              <input id="sf-pphone" name="parentPhone" type="tel" defaultValue={s?.parentPhone} placeholder="+998 __ ___ __ __" />
+              <PhoneInput id="sf-pphone" name="parentPhone" defaultValue={s?.parentPhone} />
             </div>
             <div className="field">
               <label htmlFor="sf-school">{t("fld_school")}</label>
