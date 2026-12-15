@@ -223,7 +223,7 @@ test("forgot password: a student resets it with an email code", async ({ page })
   const useCode = () =>
     withDb((c) => c.query(`UPDATE "EmailCode" SET "codeHash" = $1 WHERE email = $2 AND "usedAt" IS NULL`, [createHmac("sha256", `email-code:${E2E_APP_SECRET}`).update(`${email}:${code}`).digest("hex"), email]));
 
-  await page.goto("/en/login");
+  await page.goto("/en/login?tab=register");
   await page.fill("#r-name", "Mail Student");
   await page.fill("#r-phone", phone);
   await page.fill("#r-pw", "first-pass1");

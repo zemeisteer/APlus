@@ -83,7 +83,7 @@ test("AI drafts stay out of tests until approved", async ({ page }) => {
 test("a test drawn from the bank can be limited by difficulty", async ({ page }) => {
   await loginStaff(page);
   await page.goto("/en/admin/tests");
-  await page.locator("tr", { hasText: "SAT mini mock" }).getByRole("link", { name: "Edit" }).click();
+  await page.locator(".tl-card", { hasText: "SAT mini mock" }).getByRole("link", { name: "Edit" }).click();
   await expect(page.locator('input[name=source][value="bank"]')).toBeChecked();
   await page.locator("label.pill", { hasText: "Easy" }).click();
   await page.click('main button:has-text("Save")');
@@ -92,7 +92,7 @@ test("a test drawn from the bank can be limited by difficulty", async ({ page })
   expect([...diffs].sort()).toEqual(["HARD", "MEDIUM"]);
   // Put it back for other tests.
   await page.goto("/en/admin/tests");
-  await page.locator("tr", { hasText: "SAT mini mock" }).getByRole("link", { name: "Edit" }).click();
+  await page.locator(".tl-card", { hasText: "SAT mini mock" }).getByRole("link", { name: "Edit" }).click();
   await page.locator("label.pill", { hasText: "Easy" }).click();
   await page.click('main button:has-text("Save")');
   await expect(page).toHaveURL(/tests\?saved/);

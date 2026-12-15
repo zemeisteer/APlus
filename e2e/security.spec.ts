@@ -171,7 +171,7 @@ test("2FA: set up, sign in with a code, remember the device, and an email reset 
 test("a student deletes their own account: personal data goes, payments stay unlinked", async ({ page }) => {
   const { uniquePhone, loginStudent } = await import("./helpers");
   const phone = uniquePhone();
-  await page.goto("/en/login");
+  await page.goto("/en/login?tab=register");
   await page.fill("#r-name", "Leaving Student");
   await page.fill("#r-phone", phone);
   await page.fill("#r-pw", "leave-pass1");
@@ -240,7 +240,7 @@ test("one student cannot open another student's receipt", async ({ browser }) =>
   const other = await browser.newContext();
   const p2 = await other.newPage();
   const phone = uniquePhone();
-  await p2.goto("/en/login");
+  await p2.goto("/en/login?tab=register");
   await p2.fill("#r-name", "Other Student");
   await p2.fill("#r-phone", phone);
   await p2.fill("#r-pw", "other-pass1");

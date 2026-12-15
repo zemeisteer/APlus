@@ -14,7 +14,7 @@ test("wrong password is refused, right one opens the cabinet with activity", asy
 test("a new student registers, practises and takes a timed test", async ({ page }) => {
   const check = await noPageErrors(page);
   const phone = uniquePhone();
-  await page.goto("/en/login");
+  await page.goto("/en/login?tab=register");
   await page.fill("#r-name", "New Student");
   await page.fill("#r-phone", phone);
   await page.fill("#r-pw", "secret12");
