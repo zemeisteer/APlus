@@ -5,10 +5,10 @@ import { requireStudent } from "@/lib/auth";
 import { resolveLocale } from "@/lib/locale";
 import { fdate, getT, isLocale, L } from "@/lib/i18n";
 import { DAILY_GOAL, dayData, streakOf, sumRange } from "@/lib/activity";
-import { loadDayMap, sectionAccuracy } from "@/lib/activity-db";
+import { activityYears, daysFor, loadDayMap, sectionAccuracy } from "@/lib/activity-db";
 import { dayKey } from "@/lib/dates";
 import { finalizeExpired, testPool, testQuestionIds } from "@/lib/tests";
-import { Heatmap } from "@/components/Heatmap";
+import { Heatmap, YearChips } from "@/components/Heatmap";
 import { SectionChart, TotalChart } from "@/components/Chart";
 import { Bars } from "@/components/cards";
 import { setTarget } from "@/actions/student";
@@ -19,12 +19,15 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { title: getT(isLocale(locale) ? locale : "uz")("nav_cabinet") };
 }
 
-export default async function Cabinet({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ err?: string }> }) {
+export default async function Cabinet({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ err?: string; year?: string }> }) {
   const { locale, t } = await resolveLocale(params);
   const s = await requireStudent(locale);
   await finalizeExpired(s.id);
+  const sp = await searchParams;
+  const years = await activityYears([s.id]);
+  const year = years.includes(Number(sp.year)) ? Number(sp.year) : null;
   const [map, acc, attempts, tests, open] = await Promise.all([
-    loadDayMap(s.id, 400),
+    loadDayMap(s.id, daysFor(year)),
     sectionAccuracy(s.id),
     db.attempt.findMany({ where: { studentId: s.id, status: "SUBMITTED" }, orderBy: { submittedAt: "asc" }, include: { test: true } }),
     db.test.findMany({ where: { published: true }, orderBy: { sortOrder: "asc" } }),
@@ -43,7 +46,7 @@ export default async function Cabinet({ params, searchParams }: { params: Promis
   const today = dayData(map, dayKey()).q;
   const goalPct = Math.min(100, Math.round((today / DAILY_GOAL) * 100));
   const tp = Math.min(100, Math.round((best / s.targetScore) * 100));
-  const err = (await searchParams).err;
+  const err = sp.err;
   return (
     <div className="wrap">
       <div className="page-head">
@@ -74,7 +77,8 @@ export default async function Cabinet({ params, searchParams }: { params: Promis
           <h3 style={{ margin: 0 }}>{t("act_h")}</h3>
           <span className="muted" style={{ fontSize: 14 }}>{t("act_sub", r365.q, r365.days)}</span>
         </div>
-        <Heatmap map={map} weeks={52} locale={locale} max={40} />
+        <YearChips years={years} cur={year} href={(y) => `/${locale}/cabinet${y ? `?year=${y}` : ""}`} locale={locale} />
+        <Heatmap map={map} weeks={53} year={year ?? undefined} locale={locale} max={40} />
       </section>
       <div className="dash" style={{ marginTop: 0 }}>
         <div className="stack">

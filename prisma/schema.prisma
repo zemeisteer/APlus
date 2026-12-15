@@ -192,17 +192,29 @@ model Teacher {
   photoId   String?
   /// Students taught, shown on the public page (0 = hidden)
   students  Int     @default(0)
+  /// Subjects taught ("math", "rw", "english"...); `role` keeps the first one for older code
+  subjects  String[] @default([])
+  /// "teacher" | "assistant" | "support"
+  position  String  @default("teacher")
+  /// The teacher's own SAT section scores (0 = not given); satScore stays the total
+  rwScore   Int     @default(0)
+  mathScore Int     @default(0)
   sortOrder Int     @default(0)
   active    Boolean @default(true)
 }
 
 model ShowcaseResult {
-  id    String @id @default(cuid())
-  name  String
-  total Int
-  rw    Int
-  math  Int
-  year  Int
+  id        String   @id @default(cuid())
+  name      String
+  total     Int
+  rw        Int
+  math      Int
+  year      Int
+  /// Score report / certificate picture (Asset id), shown on the public results page
+  certId    String?
+  /// Optional line under the name, e.g. the university the student entered
+  note      String   @default("")
+  createdAt DateTime @default(now())
 }
 
 enum Section {
@@ -518,4 +530,14 @@ model RateLimit {
   resetAt DateTime
 
   @@index([resetAt])
+}
+
+/// Provider keys entered in Admin -> Settings -> Integrations. Stored encrypted with APP_SECRET
+/// (AES-256-GCM); the panel never shows them again, only the last 4 characters.
+model IntegrationKey {
+  name      String   @id
+  value     String
+  last4     String
+  updatedAt DateTime @updatedAt
+  updatedBy String
 }

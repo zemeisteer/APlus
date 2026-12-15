@@ -5,13 +5,13 @@ import { AutoSelect } from "@/components/admin/AutoSelect";
 import { requireArea, scopeGroupIds } from "@/lib/staff";
 import { formatPhone } from "@/lib/phone";
 import { matchesQuery, studentRows } from "@/lib/admin-stats";
-import { loadCenterMap } from "@/lib/activity-db";
-import { Heatmap, Strip } from "@/components/Heatmap";
+import { activityYears, daysFor, loadCenterMap } from "@/lib/activity-db";
+import { Heatmap, Strip, YearChips } from "@/components/Heatmap";
 import { SttChip, agoText } from "../StatusChip";
 
 const FILTERS = ["all", "active", "slip", "off"] as const;
 
-export default async function Activity({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ f?: string; q?: string; g?: string }> }) {
+export default async function Activity({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ f?: string; q?: string; g?: string; year?: string }> }) {
   const { locale, t } = await resolveLocale(params);
   const sp = await searchParams;
   const f = (FILTERS as readonly string[]).includes(sp.f ?? "") ? sp.f! : "all";
@@ -22,7 +22,11 @@ export default async function Activity({ params, searchParams }: { params: Promi
   const g = groups.some((x) => x.id === sp.g) ? sp.g! : sp.g === "none" && scope === null ? "none" : "";
   const all = await studentRows(scope);
   const rows = g === "" ? all : all.filter((r) => (g === "none" ? !r.groupIds.length : r.groupIds.includes(g)));
-  const center = await loadCenterMap(300, scope === null && g === "" ? null : rows.map((r) => r.id));
+  const ids = scope === null && g === "" ? null : rows.map((r) => r.id);
+  const years = await activityYears(ids);
+  const year = years.includes(Number(sp.year)) ? Number(sp.year) : null;
+  const center = await loadCenterMap(daysFor(year), ids);
+  const yhref = (y: number | null) => `/${locale}/admin/activity?f=${f}${g ? `&g=${g}` : ""}${y ? `&year=${y}` : ""}`;
   const kToday = rows.filter((r) => r.ago === 0).length;
   const kWeek = rows.filter((r) => r.ago !== null && r.ago <= 6).length;
   const kRisk = rows.filter((r) => r.status !== "active").length;
@@ -46,7 +50,8 @@ export default async function Activity({ params, searchParams }: { params: Promi
           <h3 style={{ margin: 0 }}>{scope === null && g === "" ? t("act_class") : t("act_class_grp")}</h3>
           <span className="muted" style={{ fontSize: 13 }}>{t("act_hint")}</span>
         </div>
-        <Heatmap map={center} weeks={40} locale={locale} />
+        <YearChips years={years} cur={year} href={yhref} locale={locale} />
+        <Heatmap map={center} weeks={53} year={year ?? undefined} locale={locale} />
       </section>
       <p className="muted" style={{ fontSize: 13, marginBottom: 12 }}>{t("stt_rule")}</p>
       <div className="toolbar">

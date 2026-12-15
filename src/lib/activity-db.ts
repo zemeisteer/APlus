@@ -79,3 +79,20 @@ export async function sectionAccuracy(studentId: string) {
     math: s.mathCount ? Math.round(((s.mathCorrect ?? 0) / s.mathCount) * 100) : 0,
   };
 }
+
+/** Years that have any activity (newest first), for the calendar's year switch. */
+export async function activityYears(studentIds: string[] | null = null): Promise<number[]> {
+  const r = await db.activityDay.aggregate({ where: studentIds ? { studentId: { in: studentIds } } : {}, _min: { day: true } });
+  const first = r._min.day ? r._min.day.getUTCFullYear() : null;
+  const now = Number(dayKey().slice(0, 4));
+  if (!first) return [];
+  const out: number[] = [];
+  for (let y = now; y >= first; y--) out.push(y);
+  return out;
+}
+
+/** Days to load so a whole calendar year (or the last 12 months) is covered. */
+export function daysFor(year: number | null): number {
+  if (!year) return 400;
+  return Math.max(400, Math.ceil((Date.now() - Date.UTC(year, 0, 1)) / 86400000) + 7);
+}

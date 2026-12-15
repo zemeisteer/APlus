@@ -66,6 +66,19 @@ export function level(q: number, max: number): number {
 }
 
 /** Monday-aligned list of day keys covering `weeks` weeks and ending with the current week. Future days are null. */
+/** Calendar days of one year (Monday-aligned weeks); days outside the year or in the future are null. */
+export function yearDays(year: number, today = dayKey()): (string | null)[] {
+  const first = `${year}-01-01`;
+  const dow = (new Date(first + "T00:00:00Z").getUTCDay() + 6) % 7;
+  const start = addDays(first, -dow);
+  const last = `${year}-12-31`;
+  const out: (string | null)[] = [];
+  for (let k = start; out.length % 7 !== 0 || k <= last; k = addDays(k, 1)) {
+    out.push(k < first || k > last || k > today ? null : k);
+  }
+  return out;
+}
+
 export function heatDays(weeks: number, today = dayKey()): (string | null)[] {
   const dow = (new Date(today + "T00:00:00Z").getUTCDay() + 6) % 7; // Monday = 0
   const start = addDays(today, -dow - (weeks - 1) * 7);

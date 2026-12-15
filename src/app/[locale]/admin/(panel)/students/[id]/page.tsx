@@ -106,7 +106,7 @@ export default async function StudentDetail({ params }: { params: Promise<{ loca
       </div>
       <section className="panel" style={{ marginBottom: 22 }}>
         <h3>{t("act_h")}</h3>
-        <Heatmap map={map} weeks={40} locale={locale} max={40} />
+        <Heatmap map={map} weeks={53} locale={locale} max={40} />
       </section>
       <div className="two">
         <section className="panel">

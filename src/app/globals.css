@@ -513,3 +513,9 @@ input.is-bad,input[aria-invalid=true]{border-color:var(--bad)!important}
 .danger-zone{border-color:color-mix(in srgb,var(--bad) 40%,var(--line))}
 .danger-zone h3{color:var(--bad)}
 .panel form.panel{border:0;box-shadow:none;padding:0;background:none;max-width:none!important}
+
+/* activity calendar fills the card width (cells grow up to 22px) */
+.hm{container-type:inline-size;--cs:clamp(11px,calc((100cqi - 44px - (var(--wk,53) - 1) * 3px) / var(--wk,53)),22px)}
+.hm.sm{--cs:clamp(9px,calc((100cqi - 44px - (var(--wk,53) - 1) * 3px) / var(--wk,53)),16px)}
+.hm-years{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.hm-years .fchip{padding:5px 12px;font-size:12px}

@@ -312,4 +312,6 @@ export const ADMIN_DICT = {
   cab_profile: ["Profil", "Profile", "Профиль"],
   cab_since: ["Ro‘yxatdan o‘tgan", "Joined", "С нами с"],
   cab_target: ["Maqsad ball", "Target score", "Цель"],
+  hm_years: ["Yillar", "Years", "Годы"],
+  hm_last12: ["Oxirgi 12 oy", "Last 12 months", "Последние 12 мес."],
 } as const satisfies Record<string, readonly [string, string, string]>;
