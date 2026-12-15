@@ -487,21 +487,40 @@ export async function deleteTeacher(id: string, locale: string) {
   refresh(locale);
 }
 
-export async function saveResult(fd: FormData) {
-  await need("content");
+export async function saveResult(_p: FormState, fd: FormData): Promise<FormState> {
+  const a = await need("content");
   const locale = loc(fd);
-  const rw = Math.max(200, Math.min(800, int(fd, "rw", 200)));
-  const math = Math.max(200, Math.min(800, int(fd, "math", 200)));
+  const t = getT(locale);
+  const id = str(fd, "id", 40);
   const name = str(fd, "name", 120);
-  if (!name) return;
-  await db.showcaseResult.create({ data: { name, rw, math, total: rw + math, year: int(fd, "year", new Date().getFullYear()) } });
+  if (name.length < 2) return { error: t("err_name") };
+  const rw = Math.max(200, Math.min(800, Math.round(int(fd, "rw", 200) / 10) * 10));
+  const math = Math.max(200, Math.min(800, Math.round(int(fd, "math", 200) / 10) * 10));
+  const year = Math.max(2000, Math.min(new Date().getFullYear() + 1, int(fd, "year", new Date().getFullYear())));
+  const cur = id ? await db.showcaseResult.findUnique({ where: { id } }) : null;
+  if (id && !cur) return { error: t("err_generic") };
+  let certId = cur?.certId ?? null;
+  const file = fd.get("cert");
+  if (file instanceof File && file.size > 0) {
+    const img = await readImage(file, 5 * 1024 * 1024, false);
+    if (!img) return { error: t("pay_err_img") };
+    certId = (await db.asset.create({ data: { mime: img.mime, size: img.size, data: img.data } })).id;
+  } else if (fd.get("cert_rm") === "on") certId = null;
+  const data = { name, rw, math, total: rw + math, year, note: str(fd, "note", 160), certId };
+  if (cur) await db.showcaseResult.update({ where: { id: cur.id }, data });
+  else await db.showcaseResult.create({ data });
+  if (cur?.certId && cur.certId !== certId) await db.asset.deleteMany({ where: { id: cur.certId } });
+  await audit(a, cur ? "result.update" : "result.create", `${name} ${rw + math}`);
   refreshPublic();
   refresh(locale);
+  return { ok: t("toast_saved") };
 }
 
 export async function deleteResult(id: string, locale: string) {
-  await need("content");
-  await db.showcaseResult.delete({ where: { id } });
+  const a = await need("content");
+  const x = await db.showcaseResult.delete({ where: { id } });
+  if (x.certId) await db.asset.deleteMany({ where: { id: x.certId } });
+  await audit(a, "result.delete", x.name);
   refreshPublic();
   refresh(locale);
 }
