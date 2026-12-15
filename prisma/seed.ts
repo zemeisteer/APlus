@@ -250,6 +250,12 @@ async function seedDemo() {
   console.log("Seeded demo students (password: demo1234), activity, attempts and applications.");
 }
 
+// Demo students have a known password: never add them to a production database.
+if (process.env.SEED_DEMO === "1" && process.env.NODE_ENV === "production") {
+  console.error("Refusing to add demo data: NODE_ENV is production.");
+  process.exit(1);
+}
+
 seedContent()
   .then(() => (process.env.SEED_DEMO === "1" ? seedDemo() : undefined))
   .then(() => db.$disconnect())

@@ -17,7 +17,7 @@ export async function prepareE2eDb(url: string) {
   const env = { ...process.env, DATABASE_URL: url };
   const run = (cmd: string, extra: Record<string, string> = {}) => execSync(cmd, { env: { ...env, ...extra }, stdio: "pipe" });
   run("npx prisma migrate deploy");
-  run("npx tsx prisma/seed.ts", { SEED_DEMO: "1" });
+  run("npx tsx prisma/seed.ts", { SEED_DEMO: "1", NODE_ENV: "test" });
   // Server-side data cache from an earlier run may hold rows of another database.
   rmSync(".next/cache/fetch-cache", { recursive: true, force: true });
   run(`npx tsx scripts/create-admin.ts --email ${E2E_ADMIN.email} --name "E2E Admin"`, { ADMIN_PASSWORD: E2E_ADMIN.password });

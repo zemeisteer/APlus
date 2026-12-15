@@ -32,7 +32,8 @@ export async function createSession(kind: Kind, userId: string) {
   jar.set(COOKIE[kind], token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.COOKIE_SECURE === "true",
+    // Secure unless explicitly turned off for local plain-http development.
+    secure: process.env.COOKIE_SECURE !== "false",
     path: "/",
     expires: expiresAt,
   });

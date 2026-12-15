@@ -5,7 +5,7 @@ Next.js 16 + PostgreSQL rebuild of the "SAT o‘quv platformasi" demo. Uzbek (La
 ## Run locally
 
 ```bash
-cp .env.example .env            # set DATABASE_URL
+cp .env.example .env            # set DATABASE_URL and APP_SECRET (openssl rand -hex 32); add COOKIE_SECURE="false" for local http
 docker compose up -d            # or use any PostgreSQL 14+
 npm install
 npx prisma migrate deploy       # create tables

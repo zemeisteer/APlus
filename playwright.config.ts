@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
-import { E2E_CLICK_SECRET, E2E_PAYME_KEY, E2E_PEPPER } from "./e2e/keys";
+import { E2E_CLICK_SECRET, E2E_PAYME_KEY, E2E_APP_SECRET } from "./e2e/keys";
 
 /**
  * Browser tests. They need their own database whose name ends in "_e2e" (it is wiped):
@@ -39,7 +39,7 @@ export default defineConfig({
       COOKIE_SECURE: "false",
       // Test-only values: the payment handlers and email codes are exercised without real providers.
       MAIL_LOG_ONLY: "true",
-      CODE_PEPPER: E2E_PEPPER,
+      APP_SECRET: E2E_APP_SECRET,
       CLICK_SERVICE_ID: "11111",
       CLICK_MERCHANT_ID: "22222",
       CLICK_SECRET_KEY: E2E_CLICK_SECRET,

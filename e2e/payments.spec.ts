@@ -1,7 +1,7 @@
 import { test, expect, type APIRequestContext } from "@playwright/test";
-import { createHash } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import { DEMO_STUDENT, loginStaff, loginStudent, noPageErrors, uniquePhone, withDb } from "./helpers";
-import { E2E_CLICK_SECRET, E2E_PAYME_KEY, E2E_PEPPER } from "./keys";
+import { E2E_CLICK_SECRET, E2E_PAYME_KEY, E2E_APP_SECRET } from "./keys";
 
 /** A tiny valid PNG, enough to pass the server's image check. */
 const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000000" + "1f15c4890000000d49444154789c6360000002000001e221bc330000000049454e44ae426082", "hex");
@@ -221,7 +221,7 @@ test("forgot password: a student resets it with an email code", async ({ page })
   const email = `e2e${Date.now()}@example.com`;
   const code = "123456";
   const useCode = () =>
-    withDb((c) => c.query(`UPDATE "EmailCode" SET "codeHash" = $1 WHERE email = $2 AND "usedAt" IS NULL`, [createHash("sha256").update(`${email}:${code}:${E2E_PEPPER}`).digest("hex"), email]));
+    withDb((c) => c.query(`UPDATE "EmailCode" SET "codeHash" = $1 WHERE email = $2 AND "usedAt" IS NULL`, [createHmac("sha256", `email-code:${E2E_APP_SECRET}`).update(`${email}:${code}`).digest("hex"), email]));
 
   await page.goto("/en/login");
   await page.fill("#r-name", "Mail Student");

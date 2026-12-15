@@ -1,18 +1,20 @@
 import "server-only";
-import { createHash, randomInt, timingSafeEqual } from "node:crypto";
+import { randomInt, timingSafeEqual } from "node:crypto";
+import { hmac } from "./secrets";
 import { db } from "./db";
 import { sendMail } from "./mailer";
 import { getT, type Locale } from "./i18n";
 import type { CodePurpose } from "@/generated/prisma/client";
 
-const TTL_MS = 15 * 60_000;
+const TTL_MS = 3 * 60_000;
 const MAX_TRIES = 5;
 const RESEND_MS = 60_000;
 const PER_HOUR = 5;
 
 export const normEmail = (s: string) => s.trim().toLowerCase().slice(0, 200);
 export const validEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s);
-const hash = (email: string, code: string) => createHash("sha256").update(`${email}:${code}:${process.env.CODE_PEPPER ?? "aplus"}`).digest("hex");
+// Keyed with the server secret: a stolen table cannot be brute-forced (a 6-digit code has only a million values).
+const hash = (email: string, code: string) => hmac("email-code", `${email}:${code}`);
 
 export type IssueResult = "sent" | "wait" | "limit" | "fail";
 
@@ -38,13 +40,13 @@ export async function issueCode(purpose: CodePurpose, email: string, userKind: "
 /** Checks a code. On success it is used up and the owner is returned. */
 export async function checkCode(purpose: CodePurpose, email: string, code: string): Promise<{ userKind: string; userId: string } | null> {
   const c = await db.emailCode.findFirst({ where: { email, purpose, usedAt: null, expiresAt: { gt: new Date() } }, orderBy: { createdAt: "desc" } });
-  if (!c || c.attempts >= MAX_TRIES) return null;
+  if (!c) return null;
+  // Count the attempt before comparing, atomically: parallel requests cannot get more than MAX_TRIES guesses.
+  const slot = await db.emailCode.updateMany({ where: { id: c.id, usedAt: null, attempts: { lt: MAX_TRIES } }, data: { attempts: { increment: 1 } } });
+  if (!slot.count) return null;
   const given = Buffer.from(hash(email, code.replace(/\D/g, "").slice(0, 6)));
   const ok = given.length === c.codeHash.length && timingSafeEqual(given, Buffer.from(c.codeHash));
-  if (!ok) {
-    await db.emailCode.update({ where: { id: c.id }, data: { attempts: { increment: 1 } } });
-    return null;
-  }
+  if (!ok) return null;
   const r = await db.emailCode.updateMany({ where: { id: c.id, usedAt: null }, data: { usedAt: new Date() } });
   return r.count ? { userKind: c.userKind, userId: c.userId } : null;
 }

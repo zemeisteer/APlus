@@ -593,7 +593,7 @@ const BASE = {
   mail_reset_subj: ["A+ Academy: parolni tiklash kodi", "A+ Academy: password reset code", "A+ Academy: код для сброса пароля"],
   mail_verify_body: ["Emailingizni tasdiqlash uchun ushbu kodni kiriting:", "Enter this code to confirm your email:", "Введите этот код, чтобы подтвердить email:"],
   mail_reset_body: ["Parolni tiklash uchun ushbu kodni kiriting:", "Enter this code to reset your password:", "Введите этот код, чтобы сбросить пароль:"],
-  mail_footer: ["Kod 15 daqiqa amal qiladi. Agar buni siz so‘ramagan bo‘lsangiz, xabarni e’tiborsiz qoldiring.", "The code works for 15 minutes. If you did not ask for it, ignore this email.", "Код действует 15 минут. Если вы его не запрашивали, просто проигнорируйте письмо."],
+  mail_footer: ["Kod 3 daqiqa amal qiladi. Agar buni siz so‘ramagan bo‘lsangiz, xabarni e’tiborsiz qoldiring.", "The code works for 3 minutes. If you did not ask for it, ignore this email.", "Код действует 3 минуты. Если вы его не запрашивали, просто проигнорируйте письмо."],
   code_wait: ["Kod yaqinda yuborildi. Bir daqiqadan so‘ng qayta urinib ko‘ring.", "A code was just sent. Try again in a minute.", "Код только что отправлен. Повторите через минуту."],
   code_limit: ["Juda ko‘p so‘rov. Bir soatdan so‘ng urinib ko‘ring.", "Too many requests. Try again in an hour.", "Слишком много запросов. Попробуйте через час."],
   code_fail: ["Xatni yuborib bo‘lmadi. Keyinroq urinib ko‘ring yoki markazga qo‘ng‘iroq qiling.", "The email could not be sent. Try later or call the center.", "Не удалось отправить письмо. Попробуйте позже или позвоните в центр."],
