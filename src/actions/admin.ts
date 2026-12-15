@@ -540,6 +540,12 @@ export async function deleteResult(id: string, locale: string) {
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
+/** "@name", "name" or a profile link → the bare handle (only safe characters), else "". */
+function socialHandle(v: string, ok: RegExp, host: string): string {
+  const h = v.trim().replace(new RegExp(`^(https?://)?(www\\.)?${host.replace(".", "\\.")}/`, "i"), "").replace(/^@/, "").replace(/[/?#].*$/, "");
+  return ok.test(h) ? h : "";
+}
+
 export async function saveSettings(fd: FormData) {
   const a = await need("settings");
   const locale = loc(fd);
@@ -573,6 +579,10 @@ export async function saveSettings(fd: FormData) {
     payCardHolder: str(fd, "card_holder", 80),
     payCardBank: str(fd, "card_bank", 80),
     payNote: ltext(fd, "paynote", 400),
+    tagline: ltext(fd, "tag", 120),
+    email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(str(fd, "email", 120)) ? str(fd, "email", 120).toLowerCase() : "",
+    telegram: socialHandle(str(fd, "telegram", 120), /^[A-Za-z0-9_]{4,32}$/, "t.me"),
+    instagram: socialHandle(str(fd, "instagram", 120), /^[A-Za-z0-9._]{1,30}$/, "instagram.com"),
   };
   await db.settings.upsert({ where: { id: 1 }, create: { id: 1, ...data }, update: data });
   if (oldLogo && oldLogo !== logoId) await db.asset.deleteMany({ where: { id: oldLogo } });

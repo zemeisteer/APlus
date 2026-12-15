@@ -379,4 +379,13 @@ export const ADMIN_DICT = {
   tl_lead: ["{0} ta test · bankda {1} ta savol", "{0} tests · {1} questions in the bank", "Тестов: {0} · вопросов в банке: {1}"],
   tl_draft: ["Qoralama", "Draft", "Черновик"],
   tl_bank_hint: ["Savollar savollar bankida yaratiladi (qo‘lda, Excel/CSV, AI yoki PDF/skrinshotdan), keyin testga tanlanadi.", "Questions are made in the question bank (by hand, Excel/CSV, AI or PDF/screenshot) and then picked for a test.", "Вопросы создаются в банке (вручную, Excel/CSV, ИИ или из PDF/скриншота), затем выбираются в тест."],
+  set_tagline: ["Qisqa shior (sayt pastida, nom ostida)", "Short tagline (site footer, under the name)", "Короткий слоган (внизу сайта)"],
+  set_email: ["Email (saytda ko‘rsatiladi)", "Public email (shown on the site)", "Публичный email (на сайте)"],
+  set_social_hint: ["@nom yoki havolani kiriting — saytning pastki qismida tugma bo‘lib chiqadi. Bo‘sh qoldirsangiz ko‘rinmaydi.", "Type @name or the profile link: it appears as a button in the site footer. Leave empty to hide.", "Введите @имя или ссылку: появится кнопкой внизу сайта. Пусто — скрыто."],
+  set_overview: ["Qisqacha", "At a glance", "Кратко"],
+  set_langs: ["Sayt tillari", "Site languages", "Языки сайта"],
+  set_tz: ["Vaqt mintaqasi", "Time zone", "Часовой пояс"],
+  set_next_app: ["Keyingi ariza raqami", "Next application number", "Следующий номер заявки"],
+  set_integr_n: ["Ulangan integratsiyalar", "Connected integrations", "Подключено интеграций"],
+  set_overview_hint: ["Logotip va ranglar — «Brend» bo‘limida, kalitlar — «Integratsiyalar» bo‘limida.", "Logo and colours are in Brand; keys are in Integrations.", "Логотип и цвета — в «Бренд», ключи — в «Интеграции»."],
 } as const satisfies Record<string, readonly [string, string, string]>;

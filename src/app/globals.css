@@ -548,3 +548,7 @@ input.is-bad,input[aria-invalid=true]{border-color:var(--bad)!important}
 .qrow-opts li.ok{color:var(--good);font-weight:700}
 .qrow-num{margin:0 0 0 30px;font-size:13px;color:var(--muted)}
 .qrow-num b{color:var(--good)}
+
+.ft-social{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.ft-social a{padding:6px 12px;border:1.5px solid var(--line);border-radius:999px;font-weight:600;font-size:13px;text-decoration:none}
+.ft-social a:hover{border-color:var(--accent)}

@@ -20,6 +20,10 @@ export const DEFAULT_SETTINGS = {
   payCardHolder: "",
   payCardBank: "",
   payNote: {} as Record<string, string>,
+  tagline: {} as Record<string, string>,
+  email: "",
+  telegram: "",
+  instagram: "",
 };
 
 /** Read on every page: cached on the server, refreshed when an admin saves settings (and after 5 minutes at the latest). */

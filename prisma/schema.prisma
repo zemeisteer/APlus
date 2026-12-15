@@ -430,6 +430,11 @@ model Settings {
   payCardHolder String  @default("")
   payCardBank   String  @default("")
   payNote       Json    @default("{}")
+  /// General: a short line under the name in the footer, public email and social links
+  tagline       Json    @default("{}")
+  email         String  @default("")
+  telegram      String  @default("")
+  instagram     String  @default("")
 }
 
 enum PayMethod {

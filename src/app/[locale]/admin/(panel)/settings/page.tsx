@@ -47,12 +47,36 @@ export default async function Settings({ params, searchParams }: { params: Promi
               id: "general",
               label: t("set_tab_general"),
               body: (
-                <section className="panel">
-                  <p className="muted" style={{ marginTop: 0 }}>{t("set_general_lead")}</p>
-                  <div className="form-grid">
-                    <div className="field full"><label htmlFor="s-name">{t("s_name")}</label><input id="s-name" name="name" type="text" defaultValue={s.name} /></div>
-                  </div>
-                </section>
+                <div className="set-gen">
+                  <section className="panel">
+                    <p className="muted" style={{ marginTop: 0 }}>{t("set_general_lead")}</p>
+                    <div className="form-grid">
+                      <div className="field full"><label htmlFor="s-name">{t("s_name")}</label><input id="s-name" name="name" type="text" maxLength={80} defaultValue={s.name} /></div>
+                      <div className="field full"><LangFields prefix="tag" id="s-tag" label={t("set_tagline")} values={(s.tagline ?? {}) as LText} locale={locale} ai={ai} maxLength={120} /></div>
+                      <div className="field full"><label htmlFor="s-email">{t("set_email")}</label><input id="s-email" name="email" type="email" maxLength={120} placeholder="info@aplus.uz" defaultValue={s.email} /></div>
+                      <div className="field"><label htmlFor="s-tg">Telegram</label><input id="s-tg" name="telegram" type="text" maxLength={120} placeholder="@aplus_academy" defaultValue={s.telegram ? `@${s.telegram}` : ""} /></div>
+                      <div className="field"><label htmlFor="s-ig">Instagram</label><input id="s-ig" name="instagram" type="text" maxLength={120} placeholder="@aplus.academy" defaultValue={s.instagram ? `@${s.instagram}` : ""} /></div>
+                      <p className="hint full" style={{ margin: 0 }}>{t("set_social_hint")}</p>
+                    </div>
+                  </section>
+                  <aside className="panel set-sum">
+                    <h3 style={{ marginTop: 0 }}>{t("set_overview")}</h3>
+                    <div className="set-brand">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      {s.logoId ? <img src={`/api/assets/${s.logoId}`} alt="" className="logo-prev" /> : <span className="bm" />}
+                      <b>{s.name}</b>
+                      <span className="sw" style={{ background: s.accentColor }} title={s.accentColor} />
+                      <span className="sw" style={{ background: s.inkColor }} title={s.inkColor} />
+                    </div>
+                    <dl className="set-facts">
+                      <dt>{t("set_langs")}</dt><dd>O‘zbek · English · Русский</dd>
+                      <dt>{t("set_tz")}</dt><dd>Asia/Tashkent (UTC+5)</dd>
+                      <dt>{t("set_next_app")}</dt><dd className="mono">A-{s.appCounter + 1}</dd>
+                      <dt>{t("set_integr_n")}</dt><dd>{integr.filter(([, on]) => on).length} / {integr.length}</dd>
+                    </dl>
+                    <p className="hint">{t("set_overview_hint")}</p>
+                  </aside>
+                </div>
               ),
             },
             {

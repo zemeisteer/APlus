@@ -419,3 +419,15 @@ form.settings .lf-bar{margin-top:6px}
 .qf-opt input[type=radio]{width:20px;height:20px;accent-color:var(--good)}
 .qf-opt b{font-family:var(--mono);text-align:center}
 .qf-opt input[type=text]{border:0;background:transparent;min-height:36px}
+
+/* settings: general tab */
+.set-gen{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
+.set-brand{display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;background:var(--surface-2);margin-bottom:14px}
+.set-brand .logo-prev{width:40px;height:40px;object-fit:contain}
+.set-brand .bm{width:32px;height:32px}
+.set-brand b{flex:1}
+.set-brand .sw{width:22px;height:22px;border-radius:6px;border:1px solid var(--line)}
+.set-facts{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;margin:0;font-size:14px}
+.set-facts dt{color:var(--muted)}
+.set-facts dd{margin:0;font-weight:600;text-align:right}
+@media (max-width:900px){.set-gen{grid-template-columns:minmax(0,1fr)}}
