@@ -2,7 +2,10 @@ import Link from "next/link";
 import { getT, L, money, schedule, type Locale } from "@/lib/i18n";
 
 export type CourseRow = { id: string; name: unknown; desc: unknown; target: string; months: number; days: number[]; time: string; price: number; seats: number };
-export type TeacherRow = { id: string; name: string; role: string; years: number; satScore: number; hue: number; photoId?: string | null; students?: number };
+export type TeacherRow = {
+  id: string; name: string; role: string; years: number; satScore: number; hue: number; photoId?: string | null; students?: number;
+  subjects?: string[]; position?: string; rwScore?: number; mathScore?: number;
+};
 
 export function CourseCard({ c, locale }: { c: CourseRow; locale: Locale }) {
   const t = getT(locale);
@@ -51,13 +54,16 @@ export function TeacherCard({ x, locale }: { x: TeacherRow; locale: Locale }) {
         )}
         <div>
           <h3 style={{ fontSize: 17 }}>{x.name}</h3>
-          <span className="chip" style={{ marginTop: 6 }}>{t(x.role === "math" ? "role_math" : "role_rw")}</span>
+          <div className="chips" style={{ marginTop: 6 }}>
+            {x.position && x.position !== "teacher" && <span className="chip warn">{t(`pos_${x.position}` as "pos_teacher")}</span>}
+            {(x.subjects?.length ? x.subjects : [x.role]).map((s) => <span key={s} className="chip">{t(`role_${s}` as "role_rw")}</span>)}
+          </div>
         </div>
       </div>
       <p className="muted" style={{ fontSize: 14 }}>
         {t("exp", x.years)}
         <br />
-        {t("sat_sc", x.satScore)}
+        {x.rwScore && x.mathScore ? t("sat_split", x.satScore, x.rwScore, x.mathScore) : x.satScore ? t("sat_sc", x.satScore) : null}
         {!!x.students && (<><br />{t("tch_students_n", x.students)}</>)}
       </p>
     </article>

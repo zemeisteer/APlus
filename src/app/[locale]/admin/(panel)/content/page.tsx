@@ -19,7 +19,7 @@ export default async function Content({ params }: { params: Promise<{ locale: st
         <p className="muted" style={{ marginTop: 0 }}>{t("tch_lead_adm")}</p>
         <TeacherAdmin
           locale={locale}
-          items={teachers.map((x) => ({ id: x.id, name: x.name, role: x.role, years: x.years, satScore: x.satScore, students: x.students, hue: x.hue, sortOrder: x.sortOrder, photoId: x.photoId }))}
+          items={teachers.map((x) => ({ id: x.id, name: x.name, role: x.role, years: x.years, satScore: x.satScore, students: x.students, hue: x.hue, sortOrder: x.sortOrder, photoId: x.photoId, subjects: x.subjects, position: x.position, rwScore: x.rwScore, mathScore: x.mathScore }))}
         />
       </section>
       <section className="panel">

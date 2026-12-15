@@ -7,10 +7,12 @@ import { noReset } from "@/components/noReset";
 import { Modal } from "./ui";
 import { ArmButton } from "./controls";
 import { toast } from "./feedback";
+import { POSITIONS, SUBJECTS } from "@/lib/teacher-meta";
 
 export type TeacherItem = {
   id: string; name: string; role: string; years: number; satScore: number; students: number;
   hue: number; sortOrder: number; photoId: string | null;
+  subjects: string[]; position: string; rwScore: number; mathScore: number;
 };
 
 const initials = (n: string) => n.split(" ").map((p) => p[0]).join("").slice(0, 2);
@@ -33,13 +35,16 @@ export function TeacherAdmin({ locale, items }: { locale: Locale; items: Teacher
               )}
               <div>
                 <h4>{x.name}</h4>
-                <span className="chip">{t(x.role === "math" ? "role_math" : "role_rw")}</span>
+                <div className="chips">
+                  {x.position !== "teacher" && <span className="chip warn">{t(`pos_${x.position}` as "pos_teacher")}</span>}
+                  {(x.subjects.length ? x.subjects : [x.role]).map((s) => <span key={s} className="chip">{t(`role_${s}` as "role_rw")}</span>)}
+                </div>
               </div>
               <span className="ord" title={t("f_order")}>#{x.sortOrder}</span>
             </div>
             <ul className="tfacts">
               <li>{t("tch_years_n", x.years)}</li>
-              <li>SAT {x.satScore}</li>
+              <li>{x.rwScore && x.mathScore ? `SAT ${x.satScore} (R&W ${x.rwScore} · Math ${x.mathScore})` : x.satScore ? `SAT ${x.satScore}` : "SAT —"}</li>
               <li>{x.students ? t("tch_students_n", x.students) : <span className="muted">{t("tch_students")}: —</span>}</li>
             </ul>
             <div className="row">
@@ -96,26 +101,42 @@ function TeacherModal({ locale, x, next, onClose }: { locale: Locale; x?: Teache
           <div className="form-grid">
             <div className="field full">
               <label htmlFor="tf-name">{t("col_name")} *</label>
-              <input id="tf-name" name="name" defaultValue={x?.name} required />
+              <input id="tf-name" name="name" type="text" defaultValue={x?.name} placeholder="Aziza Karimova" required minLength={2} maxLength={120} />
             </div>
             <div className="field">
-              <label htmlFor="tf-role">{t("tch_subject")}</label>
-              <select id="tf-role" name="role" defaultValue={x?.role ?? "rw"}>
-                <option value="rw">{t("role_rw")}</option>
-                <option value="math">{t("role_math")}</option>
+              <label htmlFor="tf-pos">{t("tch_position")}</label>
+              <select id="tf-pos" name="position" defaultValue={x?.position ?? "teacher"}>
+                {POSITIONS.map((p) => <option key={p} value={p}>{t(`pos_${p}`)}</option>)}
               </select>
             </div>
             <div className="field">
               <label htmlFor="tf-years">{t("f_years")}</label>
               <input id="tf-years" name="years" type="number" min={0} max={60} defaultValue={x?.years ?? 1} />
             </div>
-            <div className="field">
-              <label htmlFor="tf-sat">{t("f_sat")}</label>
-              <input id="tf-sat" name="satScore" type="number" min={400} max={1600} step={10} defaultValue={x?.satScore ?? 1500} />
+            <div className="field full">
+              <span className="lbl" id="tf-subj">{t("tch_subjects")}</span>
+              <div className="pills" role="group" aria-labelledby="tf-subj">
+                {SUBJECTS.map((s) => (
+                  <label key={s} className="pill">
+                    <input type="checkbox" name="subjects" value={s} defaultChecked={(x?.subjects.length ? x.subjects : [x?.role ?? "rw"]).includes(s)} />
+                    {t(`role_${s}`)}
+                  </label>
+                ))}
+              </div>
             </div>
-            <div className="field">
+            <div className="field full">
+              <span className="lbl">{t("tch_scores")}</span>
+              <div className="score-split">
+                <label>R&amp;W<input name="rwScore" type="number" min={200} max={800} step={10} defaultValue={x?.rwScore || ""} placeholder="760" aria-label="Reading & Writing" /></label>
+                <label>Math<input name="mathScore" type="number" min={200} max={800} step={10} defaultValue={x?.mathScore || ""} placeholder="790" aria-label="Math" /></label>
+              </div>
+              {x && !x.rwScore && x.satScore > 0 && <input type="hidden" name="satScore" value={x.satScore} />}
+              <span className="hint">{t("tch_scores_hint")}</span>
+            </div>
+            <div className="field full">
               <label htmlFor="tf-stu">{t("tch_students")}</label>
               <input id="tf-stu" name="students" type="number" min={0} defaultValue={x?.students ?? 0} />
+              <span className="hint">{t("tch_students_hint")}</span>
             </div>
             <div className="field">
               <label htmlFor="tf-order">{t("f_order")}</label>

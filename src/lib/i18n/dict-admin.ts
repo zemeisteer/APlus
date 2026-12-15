@@ -179,7 +179,7 @@ export const ADMIN_DICT = {
   tch_photo_hint: ["PNG, JPG yoki WEBP, 2 MB gacha. Kvadrat rasm yaxshi ko‘rinadi.", "PNG, JPG or WEBP, up to 2 MB. Square photos look best.", "PNG, JPG или WEBP, до 2 МБ. Лучше квадратное фото."],
   tch_photo_rm: ["Rasmni olib tashlash", "Remove photo", "Убрать фото"],
   tch_subject: ["Fan", "Subject", "Предмет"],
-  tch_students: ["O‘quvchilar soni", "Students taught", "Число учеников"],
+  tch_students: ["O‘qitgan o‘quvchilari soni", "Students taught (all time)", "Сколько учеников обучил"],
   tch_years_n: ["{0} yil tajriba", "{0} years", "{0} лет опыта"],
   tch_students_n: ["{0} o‘quvchi", "{0} students", "{0} учеников"],
   /* settings */
@@ -344,4 +344,11 @@ export const ADMIN_DICT = {
   pw_copied: ["Nusxalandi", "Copied", "Скопировано"],
   temp_pw_txt2: ["O‘quvchiga yuboring: u kirish sahifasida telefon raqami va shu parol bilan kiradi, so‘ng parolni o‘zi almashtiradi. Parol faqat hozir ko‘rsatiladi.", "Send this to the student: they sign in with this phone number and password, then choose their own password. The password is shown only now.", "Отправьте ученику: он входит по этому номеру и паролю, затем меняет пароль. Пароль показывается только сейчас."],
   temp_pw_txt_staff: ["Xodimga yuboring: u email va shu parol bilan kiradi, so‘ng parolni almashtiradi. Parol faqat hozir ko‘rsatiladi.", "Send this to the staff member: they sign in with this email and password, then change it. Shown only now.", "Отправьте сотруднику: вход по email и этому паролю, затем смена пароля. Показывается только сейчас."],
+  tch_subjects: ["Fanlar (bir nechtasini tanlash mumkin)", "Subjects (pick one or more)", "Предметы (можно несколько)"],
+  tch_err_subj: ["Kamida bitta fan tanlang", "Pick at least one subject", "Выберите хотя бы один предмет"],
+  tch_position: ["Lavozim", "Position", "Должность"],
+  tch_scores: ["O‘qituvchining o‘z SAT natijasi", "Teacher’s own SAT score", "Собственный балл SAT"],
+  tch_scores_hint: ["Bo‘limlarni kiriting, umumiy ball o‘zi hisoblanadi. Bo‘sh qoldirsangiz saytda ko‘rinmaydi.", "Enter both sections; the total is added up. Leave empty to hide it on the site.", "Введите оба раздела, итог считается сам. Пусто — не показывается."],
+  tch_students_hint: ["Shu o‘qituvchi butun faoliyati davomida o‘qitgan o‘quvchilar soni (saytda ko‘rsatiladi).", "How many students this teacher has taught in total (shown on the site).", "Сколько всего учеников обучил преподаватель (показывается на сайте)."],
+  tch_more: ["Ko‘rinish", "Display", "Отображение"],
 } as const satisfies Record<string, readonly [string, string, string]>;

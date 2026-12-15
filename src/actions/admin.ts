@@ -1,5 +1,6 @@
 "use server";
 import { redirect } from "next/navigation";
+import { pickPosition, pickSubjects } from "@/lib/teacher-meta";
 import { revalidatePath, updateTag } from "next/cache";
 import { PUBLIC_TAG } from "@/lib/public-data";
 import { DEFAULT_SETTINGS, SETTINGS_TAG } from "@/lib/settings";
@@ -457,11 +458,21 @@ export async function saveTeacher(_p: FormState, fd: FormData): Promise<FormStat
     if (!img) return { error: t("err_img") };
     photoId = (await db.asset.create({ data: { mime: img.mime, size: img.size, data: img.data } })).id;
   } else if (fd.get("photo_rm") === "on") photoId = null;
+  const subjects = pickSubjects(fd.getAll("subjects"));
+  if (!subjects.length) return { error: t("tch_err_subj") };
+  // Section scores are optional (0 = not shown); when given they must be real SAT section scores.
+  const sec = (k: string) => { const v = int(fd, k, 0); return v ? Math.max(200, Math.min(800, Math.round(v / 10) * 10)) : 0; };
+  const rwScore = sec("rwScore");
+  const mathScore = sec("mathScore");
   const data = {
     name,
-    role: fd.get("role") === "math" ? "math" : "rw",
+    role: subjects[0],
+    subjects,
+    position: pickPosition(fd.get("position")),
+    rwScore,
+    mathScore,
     years: Math.max(0, Math.min(60, int(fd, "years"))),
-    satScore: Math.max(400, Math.min(1600, int(fd, "satScore", 1400))),
+    satScore: rwScore && mathScore ? rwScore + mathScore : Math.max(0, Math.min(1600, int(fd, "satScore", 0))),
     students: Math.max(0, Math.min(100000, int(fd, "students"))),
     hue: Math.max(0, Math.min(360, int(fd, "hue", 200))),
     sortOrder: int(fd, "sortOrder"),

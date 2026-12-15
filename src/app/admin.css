@@ -366,3 +366,7 @@ form.settings .lf-bar{margin-top:6px}
 .pw-creds .pwbox{font-size:22px;padding:8px 14px}
 .pw-url{font-size:13px!important;font-weight:600!important;color:var(--muted)}
 @media (max-width:520px){.pw-creds{grid-template-columns:1fr;gap:4px}.pw-creds dd{margin-bottom:10px}}
+
+.score-split{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.score-split label{display:grid;gap:6px;font-size:13px;font-weight:600;color:var(--muted)}
+.tcard-a .chips{display:flex;gap:4px;flex-wrap:wrap}
