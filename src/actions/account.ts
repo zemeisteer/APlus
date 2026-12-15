@@ -6,6 +6,7 @@ import { getT, isLocale, type Locale } from "@/lib/i18n";
 import { createSession, destroyAllSessions, getStudent, hashPassword } from "@/lib/auth";
 import { checkCode, issueCode, normEmail, validEmail, type IssueResult } from "@/lib/email-codes";
 import { audit } from "@/lib/staff";
+import { clientIp, overLimit } from "@/lib/rate-limit";
 
 export type CodeState = { error?: string; sent?: string; done?: boolean };
 
@@ -25,6 +26,7 @@ export async function sendVerifyCode(_p: CodeState, fd: FormData): Promise<CodeS
   if (!validEmail(email)) return { error: t("err_email") };
   const other = await db.student.findUnique({ where: { email } });
   if (other && other.id !== s.id) return { error: t("err_email_taken") };
+  if (await overLimit(["codeSendIp", await clientIp()])) return { error: t("err_too_many") };
   const r = await issueCode("VERIFY_EMAIL", email, "student", s.id, locale);
   return r === "sent" ? { sent: email } : { error: issueError(r, t), sent: r === "wait" ? email : undefined };
 }
@@ -35,6 +37,7 @@ export async function confirmEmail(_p: CodeState, fd: FormData): Promise<CodeSta
   const s = await getStudent();
   if (!s) redirect(`/${locale}/login`);
   const email = normEmail(String(fd.get("email") || ""));
+  if (await overLimit(["codeVerify", await clientIp()])) return { error: t("err_too_many"), sent: email };
   const who = await checkCode("VERIFY_EMAIL", email, String(fd.get("code") || ""));
   if (!who || who.userKind !== "student" || who.userId !== s.id) return { error: t("code_bad"), sent: email };
   const other = await db.student.findUnique({ where: { email } });
@@ -51,6 +54,7 @@ export async function sendResetCode(_p: CodeState, fd: FormData): Promise<CodeSt
   const email = normEmail(String(fd.get("email") || ""));
   const kind = fd.get("kind") === "staff" ? "staff" : "student";
   if (!validEmail(email)) return { error: t("err_email") };
+  if (await overLimit(["codeSendIp", await clientIp()])) return { error: t("err_too_many") };
   let r: IssueResult = "sent";
   if (kind === "student") {
     const s = await db.student.findUnique({ where: { email } });
@@ -73,6 +77,7 @@ export async function resetWithCode(_p: CodeState, fd: FormData): Promise<CodeSt
   const min = kind === "staff" ? 10 : 6;
   if (pw.length < min) return { error: kind === "staff" ? t("acc_min") : t("err_pw_short"), sent: email };
   if (pw !== String(fd.get("password2") || "")) return { error: t("err_pw_match"), sent: email };
+  if (await overLimit(["codeVerify", await clientIp()])) return { error: t("err_too_many"), sent: email };
   const who = await checkCode("RESET_PASSWORD", email, String(fd.get("code") || ""));
   if (!who || who.userKind !== kind) return { error: t("code_bad"), sent: email };
   const passwordHash = await hashPassword(pw);

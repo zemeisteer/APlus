@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, humanPause } from "./fixtures";
 import path from "node:path";
 import fs from "node:fs";
 import os from "node:os";
@@ -40,6 +40,7 @@ test("an application becomes a student with a temporary password", async ({ page
   await page.goto("/en/apply");
   await page.fill("#a-name", "Applicant Two");
   await page.fill("#a-phone", phone);
+  await humanPause(page);
   await page.click("main button[type=submit]");
   await expect(page.locator(".ref")).toBeVisible();
   await loginStaff(page);

@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 import { loginStudent, noPageErrors, uniquePhone } from "./helpers";
 
 test("wrong password is refused, right one opens the cabinet with activity", async ({ page }) => {

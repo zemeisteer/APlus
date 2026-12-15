@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./fixtures";
 import { loginStaff, loginStudent } from "./helpers";
 
 /** The page must not scroll sideways on a 390px-wide phone (wide tables scroll inside their own box). */

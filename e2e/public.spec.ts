@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, humanPause } from "./fixtures";
 import { noPageErrors } from "./helpers";
 
 test("home page in three languages with a working warm-up question", async ({ page }) => {
@@ -39,6 +39,7 @@ test("application form validates and returns a reference", async ({ page }) => {
   await page.fill("#a-name", "Test Applicant");
   await page.fill("#a-phone", "+998 90 " + String(Date.now()).slice(-7));
   await page.selectOption("#a-course", { index: 1 });
+  await humanPause(page);
   await page.click("main button[type=submit]");
   await expect(page.locator(".ref")).toHaveText(/^A\+-\d+|\S+/);
 });

@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 import { revalidatePath, updateTag } from "next/cache";
 import { PUBLIC_TAG } from "@/lib/public-data";
 import { DEFAULT_SETTINGS, SETTINGS_TAG } from "@/lib/settings";
-import { headers } from "next/headers";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
@@ -15,9 +14,10 @@ import { readImage } from "@/lib/images";
 import { parseDays, validTime } from "@/lib/schedule";
 import { audit, can, canSeeStudent, homePath, isAdminRole, isOffice, type Area } from "@/lib/staff";
 import {
-  clearFailures, createSession, destroyAllSessions, destroySession, getAdmin, hashPassword,
-  noteFailure, tempPassword, throttled, verifyPassword,
+  createSession, destroyAllSessions, destroySession, getAdmin, hashPassword,
+  tempPassword, verifyPassword,
 } from "@/lib/auth";
+import { clientIp, overLimit, resetLimit, type LimitName } from "@/lib/rate-limit";
 
 export type FormState = { error?: string; ok?: string };
 export type PwResult = { password?: string; error?: string; studentId?: string; ok?: boolean };
@@ -75,15 +75,13 @@ export async function loginAdmin(_p: FormState, fd: FormData): Promise<FormState
   const t = getT(locale);
   const email = str(fd, "email", 200).toLowerCase();
   const password = String(fd.get("password") || "");
-  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0].trim() || "local";
-  const key = `a:${email}:${ip}`;
-  if (throttled(key)) return { error: t("err_too_many") };
+  const ip = await clientIp();
+  const keys: [LimitName, string][] = [["signinPair", `a:${email}:${ip}`], ["signinAccount", `a:${email}`]];
+  if (await overLimit(...keys, ["signinIp", ip])) return { error: t("err_too_many") };
   const a = await db.admin.findUnique({ where: { email } });
-  if (!a || !a.active || !(await verifyPassword(password, a.passwordHash))) {
-    noteFailure(key);
-    return { error: t("adm_err") };
-  }
-  clearFailures(key);
+  if (!a || !a.active || !(await verifyPassword(password, a.passwordHash))) return { error: t("adm_err") };
+  // Success forgets this account's count, never the IP's.
+  await resetLimit(...keys);
   await db.admin.update({ where: { id: a.id }, data: { prevLoginAt: a.lastLoginAt, lastLoginAt: new Date() } });
   await createSession("ADMIN", a.id);
   await audit(a, "login");

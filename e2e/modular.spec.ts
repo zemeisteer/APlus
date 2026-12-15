@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./fixtures";
 import { loginStudent, noPageErrors, withDb } from "./helpers";
 
 type Row = { id: string; stage: number; status: string; questionIds: string[]; modules: { section: string; n: number; route: string | null; from: number; to: number; start: number; end: number }[]; answers: Record<string, string>; total: number; rwScore: number; mathScore: number };

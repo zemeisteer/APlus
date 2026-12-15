@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { getAdmin } from "@/lib/auth";
+import { overLimit } from "@/lib/rate-limit";
 import { db } from "@/lib/db";
 import { audit, can } from "@/lib/staff";
 import { getT, isLocale, type Locale } from "@/lib/i18n";
@@ -14,6 +15,7 @@ export async function translateFields(texts: Record<string, string>, from: strin
   if (!a || !(["content", "courses", "tests", "questions", "settings"] as const).some((x) => can(a, x))) return { error: "Forbidden" };
   if (!aiEnabled()) return { error: "off" };
   if (!isLocale(from)) return { error: "Bad language" };
+  if (await overLimit(["ai", a.id])) return { error: getT(from)("err_ai_many") };
   const clean: Record<string, string> = {};
   for (const [k, v] of Object.entries(texts ?? {}).slice(0, 40)) clean[String(k).slice(0, 60)] = String(v ?? "").slice(0, 8000);
   try {
@@ -62,6 +64,7 @@ export async function generateDrafts(_p: AiQState, fd: FormData): Promise<AiQSta
   const a = await questionStaff();
   if (!a) return { error: "Forbidden" };
   if (!aiEnabled()) return { error: t("ai_off") };
+  if (await overLimit(["ai", a.id])) return { error: t("err_ai_many") };
   const topic = String(fd.get("topic") ?? "").trim().slice(0, 120);
   const section = pickOf(SECTIONS, fd.get("section"));
   const difficulty = pickOf(LEVELS, fd.get("difficulty"));
@@ -84,6 +87,7 @@ export async function extractDrafts(_p: AiQState, fd: FormData): Promise<AiQStat
   const a = await questionStaff();
   if (!a) return { error: "Forbidden" };
   if (!aiEnabled()) return { error: t("ai_off") };
+  if (await overLimit(["ai", a.id])) return { error: t("err_ai_many") };
   const file = fd.get("pdf");
   if (!(file instanceof File) || !file.size || file.size > 20 * 1024 * 1024) return { error: t("ai_bad_pdf") };
   const buf = Buffer.from(await file.arrayBuffer());

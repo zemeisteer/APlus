@@ -5,7 +5,7 @@ import { noReset } from "@/components/noReset";
 import { getT, type Locale } from "@/lib/i18n";
 import { submitApplication, type ApplyState } from "@/actions/public";
 
-export function ApplyForm({ locale, courses, preset }: { locale: Locale; courses: { id: string; name: string }[]; preset: string }) {
+export function ApplyForm({ locale, courses, preset, stamp }: { locale: Locale; courses: { id: string; name: string }[]; preset: string; stamp: string }) {
   const t = getT(locale);
   const [state, action, pending] = useActionState<ApplyState, FormData>(submitApplication, {});
   const [dismissed, setDismissed] = useState<string | null>(null);
@@ -29,6 +29,7 @@ export function ApplyForm({ locale, courses, preset }: { locale: Locale; courses
   return (
     <form className="panel" onSubmit={noReset(action)} noValidate key={dismissed ?? ""}>
       <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="ft" value={stamp} />
       <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: "absolute", left: -9999 }} />
       <div className="form-grid">
         <div className={`field full${e.name ? " bad" : ""}`}>

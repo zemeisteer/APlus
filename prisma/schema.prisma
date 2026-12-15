@@ -497,3 +497,12 @@ model EmailCode {
 
   @@index([email, createdAt])
 }
+
+/// Fixed-window request counters shared by every server process (sign-in, forms, codes, AI).
+model RateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+
+  @@index([resetAt])
+}

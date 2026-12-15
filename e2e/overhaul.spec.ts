@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 import { loginStaff, noPageErrors, uniquePhone, withDb } from "./helpers";
 
 const MANAGER = { email: "manager@example.com", password: "demo-manager-1" };

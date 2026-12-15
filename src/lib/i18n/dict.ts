@@ -209,6 +209,9 @@ const BASE = {
     "Too many attempts. Try again in 15 minutes.",
     "Слишком много попыток. Попробуйте через 15 минут.",
   ],
+  err_reload: ["Sahifa eskirgan. Uni yangilab, qayta yuboring.", "This page is out of date. Reload it and send again.", "Страница устарела. Обновите её и отправьте снова."],
+  err_links: ["Havolalar qabul qilinmaydi. Ularni olib tashlang.", "Links are not accepted. Please remove them.", "Ссылки не принимаются. Уберите их."],
+  err_ai_many: ["AI so‘rovlari juda ko‘p. 15 daqiqadan so‘ng qayta urinib ko‘ring.", "Too many AI requests. Try again in 15 minutes.", "Слишком много запросов к ИИ. Попробуйте через 15 минут."],
   forgot: [
     "Parolni unutdingizmi? Markaz administratoriga murojaat qiling: yangi vaqtinchalik parol beriladi.",
     "Forgot your password? Ask the center’s administrator for a new temporary password.",

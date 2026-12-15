@@ -1,4 +1,4 @@
-import { test, expect, type APIRequestContext } from "@playwright/test";
+import { test, expect, type APIRequestContext } from "./fixtures";
 import { createHash, createHmac } from "node:crypto";
 import { DEMO_STUDENT, loginStaff, loginStudent, noPageErrors, uniquePhone, withDb } from "./helpers";
 import { E2E_CLICK_SECRET, E2E_PAYME_KEY, E2E_APP_SECRET } from "./keys";

@@ -3,6 +3,7 @@ import { resolveLocale } from "@/lib/locale";
 import { getSettings } from "@/lib/settings";
 import { getT, isLocale, L } from "@/lib/i18n";
 import { ApplyForm } from "@/components/public/ApplyForm";
+import { formStamp } from "@/lib/form-guard";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -23,7 +24,7 @@ export default async function Apply({ params, searchParams }: { params: Promise<
         <p>{t("ap_lead")}</p>
       </div>
       <div className="split">
-        <ApplyForm locale={locale} courses={courses.map((c) => ({ id: c.id, name: L(c.name, locale) }))} preset={courses.some((c) => c.id === preset) ? preset : ""} />
+        <ApplyForm locale={locale} courses={courses.map((c) => ({ id: c.id, name: L(c.name, locale) }))} preset={courses.some((c) => c.id === preset) ? preset : ""} stamp={formStamp()} />
         <aside className="panel">
           <h3>{t("next_h")}</h3>
           <ol className="nextlist">

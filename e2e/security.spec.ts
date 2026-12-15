@@ -1,6 +1,6 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 import { createHmac } from "node:crypto";
-import { withDb } from "./helpers";
+import { DEMO_TEACHER, loginStaff, withDb } from "./helpers";
 import { E2E_APP_SECRET } from "./keys";
 
 const codeHash = (email: string, code: string) => createHmac("sha256", `email-code:${E2E_APP_SECRET}`).update(`${email}:${code}`).digest("hex");
@@ -33,6 +33,8 @@ test("an email code stops working after 5 wrong guesses, even the right one", as
       await page.getByRole("button", { name: "Save the new password" }).click();
       await expect(page.locator(".err, [role=alert]").first()).toBeVisible();
     }
+    // A fresh IP for the last try: the per-IP limit (5 code checks) must not be what stops it.
+    await page.setExtraHTTPHeaders({ "x-real-ip": "203.0.113.77" });
     await page.fill("#fg-code", "654321");
     await page.getByRole("button", { name: "Save the new password" }).click();
     await expect(page.locator(".err, [role=alert]").first()).toBeVisible();
@@ -48,4 +50,37 @@ test("codes expire after 3 minutes", async () => {
   const row = await withDb(async (c) => (await c.query(`SELECT "createdAt", "expiresAt" FROM "EmailCode" ORDER BY "createdAt" DESC LIMIT 1`)).rows[0]);
   test.skip(!row, "no code issued in this run");
   expect(new Date(row.expiresAt).getTime() - new Date(row.createdAt).getTime()).toBeLessThanOrEqual(3 * 60_000 + 1000);
+});
+
+test("staff sign-in locks an account after 5 tries from one IP, even with the right password", async ({ page }) => {
+  for (let i = 0; i < 5; i++) {
+    await loginStaff(page, DEMO_TEACHER.email, `wrong-${i}`);
+    await expect(page.getByText("Wrong email or password")).toBeVisible();
+  }
+  await loginStaff(page, DEMO_TEACHER.email, DEMO_TEACHER.password);
+  await expect(page.getByText(/Too many attempts/)).toBeVisible();
+  expect(page.url()).toMatch(/admin\/login/);
+  // The limit is in the shared database, not in one server process.
+  const n = await withDb(async (c) => (await c.query(`SELECT count FROM "RateLimit" WHERE key LIKE 'signinPair:a:teacher@example.com:%'`)).rows[0].count);
+  expect(n).toBe(6);
+});
+
+test("the application form drops instant posts and refuses links", async ({ page }) => {
+  const count = () => withDb(async (c) => Number((await c.query(`SELECT count(*) FROM "Application"`)).rows[0].count));
+  const before = await count();
+  await page.goto("/en/apply");
+  await page.fill("#a-name", "Fast Bot");
+  await page.fill("#a-phone", "+998 90 " + String(Date.now()).slice(-7));
+  await page.click("main button[type=submit]");
+  await expect(page.locator(".ref")).toBeVisible();
+  expect(await count()).toBe(before);
+
+  await page.goto("/en/apply");
+  await page.fill("#a-name", "Link Sender");
+  await page.fill("#a-phone", "+998 90 " + String(Date.now()).slice(-7));
+  await page.fill("#a-note", "cheap offer at https://spam.example");
+  await page.waitForTimeout(3_100);
+  await page.click("main button[type=submit]");
+  await expect(page.getByText("Links are not accepted")).toBeVisible();
+  expect(await count()).toBe(before);
 });

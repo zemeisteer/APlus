@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 import { DEMO_TEACHER, loginStaff } from "./helpers";
 
 test("a teacher sees only their own groups and no admin pages", async ({ page }) => {

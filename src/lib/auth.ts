@@ -84,18 +84,3 @@ export async function requireAdmin(locale: Locale) {
   return a;
 }
 
-/* Simple in-memory login throttle: 8 failures per key per 15 minutes. Per server process. */
-const FAILS = new Map<string, { n: number; until: number }>();
-const WINDOW = 15 * 60e3;
-export function throttled(key: string): boolean {
-  const f = FAILS.get(key);
-  return !!f && f.until > Date.now() && f.n >= 8;
-}
-export function noteFailure(key: string) {
-  const f = FAILS.get(key);
-  if (!f || f.until < Date.now()) FAILS.set(key, { n: 1, until: Date.now() + WINDOW });
-  else f.n++;
-}
-export function clearFailures(key: string) {
-  FAILS.delete(key);
-}
