@@ -67,6 +67,11 @@ They cover the public pages, sign-up, practice, classic and full-format tests, t
 
 Every key lives in server environment variables only (see `.env.example`). Nothing secret is written into the page or the browser bundle. The one exception is the Desmos key, which Desmos designed as a public browser key.
 
+## Backups
+
+`npm run backup` makes a GPG-encrypted dump and uploads it to S3-compatible storage (e.g. Cloudflare R2);
+`npm run backup:check -- <file>` restores it into a temporary database and compares row counts. See `docs/backups.md`.
+
 ## Rate limits
 
 Sign-in, sign-up, email codes, the application form and the admin AI helper are rate-limited in the database (`RateLimit` table), so every server process shares one count. The visitor's IP is taken from `X-Real-IP`, else the last `X-Forwarded-For` entry: run the site behind a reverse proxy (nginx, Caddy, the host's load balancer) that sets one of them. Without a proxy, a visitor could choose their own IP. The application form also has a hidden field, a signed "page opened at" time (posts under 3 seconds are dropped) and refuses links.

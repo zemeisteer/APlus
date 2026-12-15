@@ -200,7 +200,7 @@ test("a student deletes their own account: personal data goes, payments stay unl
   expect(row.deletedAt).not.toBeNull();
   expect(Number(row.pays)).toBe(1);
   await loginStudent(page, phone, "leave-pass1");
-  await expect(page).toHaveURL(/login/);
+  await expect(page.getByText("Wrong phone number or password")).toBeVisible();
 });
 
 test("the privacy policy lists the services in three languages and is linked from the footer", async ({ page }) => {
@@ -212,4 +212,60 @@ test("the privacy policy lists the services in three languages and is linked fro
   await page.goto("/en");
   await page.locator("footer").getByRole("link", { name: "Privacy policy" }).click();
   await expect(page).toHaveURL(/\/en\/privacy/);
+});
+
+test("signed-out visitors get nothing from admin routes", async ({ request }) => {
+  for (const url of ["/en/admin/students/export", "/en/admin/payments/export", "/en/admin/applications/export", "/api/admin/question-template"]) {
+    const res = await request.get(url, { maxRedirects: 0 });
+    expect([401, 403, 404, 307], url).toContain(res.status());
+    expect(res.headers()["content-type"] ?? "", url).not.toMatch(/csv|spreadsheet/);
+  }
+  // Panel pages send a signed-out visitor to the sign-in page.
+  const page = await request.get("/en/admin/students", { maxRedirects: 0 });
+  expect([307, 308]).toContain(page.status());
+  expect(page.headers().location).toMatch(/admin\/login/);
+});
+
+test("one student cannot open another student's receipt", async ({ browser }) => {
+  const { DEMO_STUDENT, loginStudent, uniquePhone } = await import("./helpers");
+  // A private receipt that belongs to the demo student.
+  const owner = await withDb(async (c) => (await c.query(`SELECT id FROM "Student" WHERE phone = $1`, [DEMO_STUDENT.phone.replace(/\D/g, "")])).rows[0].id);
+  const assetId = `asset-own-${Date.now()}`;
+  await withDb((c) => c.query(`INSERT INTO "Asset" (id, mime, size, data, private, "ownerId") VALUES ($1, 'image/webp', 1, '\\x00', true, $2)`, [assetId, owner]));
+  const mine = await browser.newContext();
+  const p1 = await mine.newPage();
+  await loginStudent(p1);
+  await p1.waitForURL(/cabinet/);
+  expect((await p1.request.get(`/api/assets/${assetId}`)).status()).toBe(200);
+  const other = await browser.newContext();
+  const p2 = await other.newPage();
+  const phone = uniquePhone();
+  await p2.goto("/en/login");
+  await p2.fill("#r-name", "Other Student");
+  await p2.fill("#r-phone", phone);
+  await p2.fill("#r-pw", "other-pass1");
+  await p2.fill("#r-pw2", "other-pass1");
+  await p2.click("form:has(#r-name) button[type=submit]");
+  await p2.waitForURL(/cabinet/);
+  expect((await p2.request.get(`/api/assets/${assetId}`)).status()).toBe(404);
+  await mine.close();
+  await other.close();
+});
+
+test("payment webhooks refuse a missing or wrong secret", async ({ request }) => {
+  const rpc = (headers: Record<string, string>) => request.post("/api/pay/payme", { headers, data: { jsonrpc: "2.0", id: 1, method: "CheckPerformTransaction", params: { amount: 100, account: { order_id: "1" } } } });
+  for (const h of [{} as Record<string, string>, { Authorization: "Basic " + Buffer.from("Paycom:").toString("base64") }, { Authorization: "Basic " + Buffer.from("Paycom:wrong").toString("base64") }]) {
+    expect((await (await rpc(h)).json()).error.code).toBe(-32504);
+  }
+  const click = await request.post("/api/pay/click/prepare", { form: { click_trans_id: "1", service_id: "11111", merchant_trans_id: "1", amount: "1000", action: "0", sign_time: "2026-01-01 00:00:00", sign_string: "" } });
+  expect((await click.json()).error).toBeLessThan(0);
+});
+
+test("a foreign site gets no cross-origin access", async ({ request }) => {
+  const evil = { Origin: "https://evil.example" };
+  const pre = await request.fetch("/api/admin/ping", { method: "OPTIONS", headers: { ...evil, "Access-Control-Request-Method": "POST" } });
+  expect(pre.headers()["access-control-allow-origin"]).toBeUndefined();
+  const get = await request.get("/en", { headers: evil });
+  expect(get.headers()["access-control-allow-origin"]).toBeUndefined();
+  expect(get.headers()["access-control-allow-credentials"]).toBeUndefined();
 });

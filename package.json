@@ -12,11 +12,13 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
-    "db:reset": "prisma migrate reset --force",
+    "db:reset": "tsx scripts/guard-dev.ts && prisma migrate reset --force",
     "admin:create": "tsx scripts/create-admin.ts",
     "e2e": "playwright test --trace off",
     "e2e:db": "tsx scripts/e2e-db.ts",
-    "admin:reset-2fa": "tsx scripts/reset-2fa.ts"
+    "admin:reset-2fa": "tsx scripts/reset-2fa.ts",
+    "backup": "tsx scripts/backup.ts",
+    "backup:check": "tsx scripts/backup-check.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
