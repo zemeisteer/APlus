@@ -291,4 +291,10 @@ export const ADMIN_DICT = {
   tf_reset_done: ["Parol yangilandi. Endi yangi parol va ilovadagi kod bilan kiring.", "Password changed. Now sign in with the new password and a code from the app.", "Пароль изменён. Войдите с новым паролем и кодом из приложения."],
   stf_2fa_reset: ["2FA ni o‘chirish", "Reset 2FA", "Сбросить 2FA"],
   stf_2fa_reset_q: ["2FA o‘chirilsin va barcha qurilmalardan chiqarilsinmi? Faqat telefon yo‘qolgan bo‘lsa qiling.", "reset 2FA and sign out everywhere? Do this only for a lost phone.", "сбросить 2FA и завершить все сеансы? Только при потере телефона."],
+  dp_pick: ["Sanani tanlang", "Pick a date", "Выберите дату"],
+  dp_today: ["Bugun", "Today", "Сегодня"],
+  dp_clear: ["Tozalash", "Clear", "Очистить"],
+  tp_pick: ["Vaqtni tanlang", "Pick a time", "Выберите время"],
+  tp_hour: ["Soat", "Hour", "Час"],
+  tp_min: ["Daqiqa", "Minute", "Минута"],
 } as const satisfies Record<string, readonly [string, string, string]>;

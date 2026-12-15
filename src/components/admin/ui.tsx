@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useParams } from "next/navigation";
 import { getT, type Locale } from "@/lib/i18n";
 
 /* ---------- modal ---------- */
@@ -35,28 +36,150 @@ export function Modal({ title, onClose, children, wide, locale }: { title: strin
 
 /* ---------- date and time pickers ---------- */
 
-type InputProps = Omit<React.InputHTMLAttributes<HTMLInputElement>, "type">;
+const MONTHS: Record<Locale, string[]> = {
+  uz: ["Yanvar", "Fevral", "Mart", "Aprel", "May", "Iyun", "Iyul", "Avgust", "Sentabr", "Oktabr", "Noyabr", "Dekabr"],
+  en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+  ru: ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"],
+};
+const WEEK: Record<Locale, string[]> = {
+  uz: ["Du", "Se", "Ch", "Pa", "Ju", "Sh", "Ya"],
+  en: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"],
+  ru: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"],
+};
+const pad = (n: number) => String(n).padStart(2, "0");
+const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parseYmd = (v?: string) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v ?? "");
+  return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
+};
 
-/** Native date picker that opens on any click, styled like the other fields. */
-export function DateInput(props: InputProps) {
+function useLoc(): Locale {
+  const p = useParams<{ locale?: string }>();
+  return p?.locale === "en" || p?.locale === "ru" ? p.locale : "uz";
+}
+
+/** Closes a popover on an outside click or Escape. */
+function usePopover() {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const out = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("mousedown", out);
+    document.addEventListener("keydown", key);
+    return () => { document.removeEventListener("mousedown", out); document.removeEventListener("keydown", key); };
+  }, [open]);
+  return { open, setOpen, box };
+}
+
+type PickerProps = {
+  id?: string; name?: string; defaultValue?: string; value?: string; onChange?: (v: string) => void;
+  min?: string; max?: string; required?: boolean; "aria-label"?: string; placeholder?: string; className?: string;
+};
+
+/** Calendar date picker in the site's style. Submits YYYY-MM-DD under `name`. */
+export function DateInput({ id, name, defaultValue, value, onChange, min, max, required, placeholder, className, ...rest }: PickerProps) {
+  const locale = useLoc();
+  const t = getT(locale);
+  const [val, setVal] = useState(value ?? defaultValue ?? "");
+  useEffect(() => { if (value !== undefined) setVal(value); }, [value]);
+  const { open, setOpen, box } = usePopover();
+  const sel = parseYmd(val);
+  const [view, setView] = useState(() => { const d = sel ?? new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
+  const lo = parseYmd(min), hi = parseYmd(max);
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const set = (v: string) => { setVal(v); onChange?.(v); setOpen(false); };
+  const first = (view.getDay() + 6) % 7;
+  const days = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();
+  const cells: (Date | null)[] = [...Array(first).fill(null), ...Array.from({ length: days }, (_, i) => new Date(view.getFullYear(), view.getMonth(), i + 1))];
+  const off = (d: Date) => (!!lo && d < lo) || (!!hi && d > hi);
+  const shown = sel ? `${pad(sel.getDate())}.${pad(sel.getMonth() + 1)}.${sel.getFullYear()}` : "";
   return (
-    <input
-      {...props}
-      type="date"
-      onClick={(e) => { try { e.currentTarget.showPicker?.(); } catch { /* not allowed in this browser */ } props.onClick?.(e); }}
-    />
+    <div className={`pk${className ? " " + className : ""}`} ref={box}>
+      {name && <input type="hidden" name={name} value={val} />}
+      <button
+        type="button" id={id} className={`pk-btn${val ? "" : " empty"}`} aria-haspopup="dialog" aria-expanded={open}
+        aria-label={rest["aria-label"]} aria-required={required}
+        onClick={() => { if (!open && sel) setView(new Date(sel.getFullYear(), sel.getMonth(), 1)); setOpen(!open); }}
+      >
+        <span>{shown || placeholder || t("dp_pick")}</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M3 10h18M8 3v4M16 3v4" /></svg>
+      </button>
+      {open && (
+        <div className="pk-pop" role="dialog" aria-label={rest["aria-label"] ?? t("dp_pick")}>
+          <div className="pk-head">
+            <button type="button" className="pk-nav" aria-label="‹" onClick={() => setView(new Date(view.getFullYear(), view.getMonth() - 1, 1))}>‹</button>
+            <b>{MONTHS[locale][view.getMonth()]} {view.getFullYear()}</b>
+            <button type="button" className="pk-nav" aria-label="›" onClick={() => setView(new Date(view.getFullYear(), view.getMonth() + 1, 1))}>›</button>
+          </div>
+          <div className="pk-grid">
+            {WEEK[locale].map((w) => <span key={w} className="pk-w">{w}</span>)}
+            {cells.map((d, i) => d ? (
+              <button
+                key={i} type="button" disabled={off(d)}
+                className={`pk-d${sel && ymd(d) === ymd(sel) ? " on" : ""}${ymd(d) === ymd(today) ? " now" : ""}`}
+                onClick={() => set(ymd(d))}
+              >{d.getDate()}</button>
+            ) : <span key={i} />)}
+          </div>
+          <div className="pk-foot">
+            <button type="button" className="btn sm text" onClick={() => set("")}>{t("dp_clear")}</button>
+            <button type="button" className="btn sm ghost" disabled={off(today)} onClick={() => set(ymd(today))}>{t("dp_today")}</button>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 
-/** Time picker with 5-minute steps. */
-export function TimeInput(props: InputProps) {
+/** 24-hour time picker (5-minute steps). Submits HH:MM under `name`. */
+export function TimeInput({ id, name, defaultValue, value, onChange, required, placeholder, className, ...rest }: PickerProps) {
+  const locale = useLoc();
+  const t = getT(locale);
+  const [val, setVal] = useState(value ?? defaultValue ?? "");
+  useEffect(() => { if (value !== undefined) setVal(value); }, [value]);
+  const { open, setOpen, box } = usePopover();
+  const [h, m] = /^\d{2}:\d{2}$/.test(val) ? val.split(":") : ["", ""];
+  const hours = Array.from({ length: 24 }, (_, i) => pad(i));
+  const mins = Array.from({ length: 12 }, (_, i) => pad(i * 5));
+  if (m && !mins.includes(m)) mins.push(m);
+  const set = (nh: string, nm: string, close = false) => {
+    const v = `${nh || "09"}:${nm || "00"}`;
+    setVal(v); onChange?.(v);
+    if (close) setOpen(false);
+  };
+  const hRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (open) hRef.current?.querySelector<HTMLElement>(".on")?.scrollIntoView({ block: "center" });
+  }, [open]);
   return (
-    <input
-      step={300}
-      {...props}
-      type="time"
-      onClick={(e) => { try { e.currentTarget.showPicker?.(); } catch { /* not allowed in this browser */ } props.onClick?.(e); }}
-    />
+    <div className={`pk${className ? " " + className : ""}`} ref={box}>
+      {name && <input type="hidden" name={name} value={val} />}
+      <button
+        type="button" id={id} className={`pk-btn${val ? "" : " empty"}`} aria-haspopup="dialog" aria-expanded={open}
+        aria-label={rest["aria-label"]} aria-required={required} onClick={() => setOpen(!open)}
+      >
+        <span>{val || placeholder || "--:--"}</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+      </button>
+      {open && (
+        <div className="pk-pop pk-time" role="dialog" aria-label={rest["aria-label"] ?? t("tp_pick")}>
+          <div className="pk-cols">
+            <div className="pk-col" ref={hRef} aria-label={t("tp_hour")}>
+              {hours.map((x) => <button key={x} type="button" className={x === h ? "on" : undefined} onClick={() => set(x, m)}>{x}</button>)}
+            </div>
+            <div className="pk-col" aria-label={t("tp_min")}>
+              {mins.map((x) => <button key={x} type="button" className={x === m ? "on" : undefined} onClick={() => set(h, x, true)}>{x}</button>)}
+            </div>
+          </div>
+          <div className="pk-foot">
+            <button type="button" className="btn sm text" onClick={() => { setVal(""); onChange?.(""); setOpen(false); }}>{t("dp_clear")}</button>
+            <button type="button" className="btn sm ghost" onClick={() => setOpen(false)}>OK</button>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 

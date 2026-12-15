@@ -26,7 +26,7 @@ p{margin:0}
 a{color:inherit}
 button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
-.wrap{max-width:1160px;margin:0 auto;padding:0 20px}
+.wrap{max-width:1340px;margin:0 auto;padding:0 clamp(16px,3vw,40px)}
 .muted{color:var(--muted)}
 .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 .spacer{flex:1}
@@ -407,3 +407,48 @@ input[type=file]::file-selector-button{font:600 14px var(--body);padding:8px 14p
 .prose ul{padding-left:20px;margin:0}
 .prose li{margin:6px 0}
 .prose p{margin:8px 0}
+
+/* ---------- date and time pickers (site + admin) ---------- */
+.pk{position:relative;min-width:0}
+.pk-btn{width:100%;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 13px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:500 15px var(--body);cursor:pointer;text-align:left;font-variant-numeric:tabular-nums;transition:border-color .12s,box-shadow .12s}
+.pk-btn:hover{border-color:color-mix(in srgb,var(--ink) 35%,var(--line))}
+.pk-btn[aria-expanded=true],.pk-btn:focus-visible{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 45%,transparent)}
+.pk-btn.empty span{color:var(--muted)}
+.pk-btn svg{color:var(--muted);flex:none}
+.pk-pop{position:absolute;left:0;top:calc(100% + 6px);z-index:60;width:296px;max-width:calc(100vw - 32px);background:var(--surface);border:1.5px solid var(--ink);border-radius:14px;padding:12px;box-shadow:0 18px 40px -16px rgba(5,10,20,.55),5px 5px 0 var(--accent)}
+.pk-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.pk-head b{font:700 15px var(--display);letter-spacing:-.01em}
+.pk-nav{width:34px;height:34px;border-radius:9px;border:1.5px solid var(--line);background:var(--surface);font:700 18px/1 var(--body);cursor:pointer;color:var(--ink)}
+.pk-nav:hover{border-color:var(--ink)}
+.pk-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.pk-w{font:700 10.5px var(--mono);color:var(--muted);text-align:center;padding:4px 0;text-transform:uppercase}
+.pk-d{aspect-ratio:1;border:0;border-radius:9px;background:none;font:600 14px var(--body);color:var(--ink);cursor:pointer;font-variant-numeric:tabular-nums}
+.pk-d:hover:not(:disabled){background:var(--surface-2)}
+.pk-d.now{box-shadow:inset 0 0 0 1.5px var(--accent)}
+.pk-d.on{background:var(--accent);color:#0F1B33}
+.pk-d:disabled{opacity:.3;cursor:not-allowed}
+.pk-foot{display:flex;justify-content:space-between;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.pk-time{width:200px}
+.pk-cols{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pk-col{display:grid;gap:2px;max-height:230px;overflow-y:auto;scrollbar-width:thin;padding-right:2px}
+.pk-col button{border:0;border-radius:8px;background:none;padding:7px 0;font:600 15px var(--mono);color:var(--ink);cursor:pointer}
+.pk-col button:hover{background:var(--surface-2)}
+.pk-col button.on{background:var(--accent);color:#0F1B33}
+
+/* ---------- dropdowns (site + admin): the chosen option is always clear ---------- */
+select:not([multiple]){appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:40px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2356627A' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 13px center;background-size:14px}
+@supports (appearance:base-select){
+  select:not([multiple]){appearance:base-select;background-image:none;padding-right:13px;display:flex;align-items:center;gap:8px}
+  select:not([multiple])::picker-icon{content:"";width:14px;height:14px;margin-left:auto;flex:none;transition:rotate .15s;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2356627A' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center/14px no-repeat}
+  select:not([multiple]):open::picker-icon{rotate:180deg}
+  select:not([multiple])::picker(select){appearance:base-select;border:1.5px solid var(--ink);border-radius:12px;background:var(--surface);color:var(--ink);padding:6px;margin-block:6px;box-shadow:0 18px 40px -16px rgba(5,10,20,.55);max-height:min(360px,60vh);min-width:anchor-size(width)}
+  select:not([multiple]) option{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;font-weight:500;font-size:14.5px;white-space:normal;cursor:pointer;min-height:auto;color:var(--ink);background:none}
+  select:not([multiple]) option::checkmark{content:"✓";order:2;margin-left:auto;font-weight:800;color:#0F1B33;visibility:hidden}
+  select:not([multiple]) option:hover,select:not([multiple]) option:focus-visible{background:var(--surface-2);outline:none}
+  select:not([multiple]) option:checked{background:var(--accent);color:#0F1B33;font-weight:700}
+  select:not([multiple]) option:checked::checkmark{visibility:visible}
+  select:not([multiple]) option:disabled{color:var(--muted);cursor:default;background:none}
+}

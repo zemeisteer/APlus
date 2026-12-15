@@ -77,29 +77,9 @@ body.noscroll{overflow:hidden}
 .ashell :is(input,select,textarea):hover:not(:disabled):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]){border-color:color-mix(in srgb,var(--ink) 35%,var(--line))}
 .ashell :is(input,select,textarea):focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 45%,transparent)}
 .ashell input[type=checkbox],.ashell input[type=radio]{accent-color:var(--ink);width:17px;height:17px;flex:none}
-.ashell select:not([multiple]){appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:40px;text-overflow:ellipsis;white-space:nowrap;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2356627A' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat:no-repeat;background-position:right 13px center;background-size:14px}
 .ashell select:disabled{opacity:.6;cursor:not-allowed}
-/* Browsers that can style the open list (Chromium 135+) get the same look for the options too. */
-@supports (appearance:base-select){
-  .ashell select:not([multiple]){appearance:base-select;background-image:none;padding-right:13px;display:flex;align-items:center;gap:8px}
-  .ashell select:not([multiple])::picker-icon{content:"";width:14px;height:14px;margin-left:auto;flex:none;transition:rotate .15s;
-    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2356627A' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center/14px no-repeat}
-  .ashell select:not([multiple]):open::picker-icon{rotate:180deg}
-  .ashell select:not([multiple])::picker(select){appearance:base-select;border:1.5px solid var(--ink);border-radius:12px;background:var(--surface);color:var(--ink);padding:6px;margin-block:6px;box-shadow:0 18px 40px -16px rgba(15,27,51,.45);max-height:min(360px,60vh);min-width:anchor-size(width)}
-  .ashell select:not([multiple]) option{padding:8px 12px;border-radius:8px;font-weight:500;font-size:14.5px;white-space:normal;cursor:pointer;min-height:auto}
-  .ashell select:not([multiple]) option::checkmark{display:none}
-  .ashell select:not([multiple]) option:hover,.ashell select:not([multiple]) option:focus-visible{background:var(--surface-2);outline:none}
-  .ashell select:not([multiple]) option:checked{background:var(--nav);color:#fff}
-  .ashell select:not([multiple]) option:disabled{color:var(--muted);cursor:default;background:none}
-}
+@supports not (appearance:base-select){.ashell select:not([multiple]){padding-right:40px}}
 .ashell .sel-s{min-height:34px!important;padding-top:5px!important;padding-bottom:5px!important;font-size:13px!important;font-weight:600}
-/* date and time pickers */
-.ashell input[type=date],.ashell input[type=time]{cursor:pointer;font-variant-numeric:tabular-nums}
-.ashell input[type=date]::-webkit-calendar-picker-indicator,.ashell input[type=time]::-webkit-calendar-picker-indicator{opacity:.75;cursor:pointer;padding:3px;border-radius:6px}
-.ashell input[type=date]::-webkit-calendar-picker-indicator:hover,.ashell input[type=time]::-webkit-calendar-picker-indicator:hover{background:var(--surface-2);opacity:1}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ashell :is(input[type=date],input[type=time])::-webkit-calendar-picker-indicator{filter:invert(1)}}
 .ashell input[type=file]{font-size:14px}
 .ashell input[type=file]::file-selector-button{font:600 13px var(--body);padding:8px 14px;border-radius:9px;border:1.5px solid var(--ink);background:var(--surface);color:var(--ink);margin-right:12px;cursor:pointer}
 .ashell .toolbar input,.ashell .toolbar select{width:auto;min-width:190px}
@@ -198,14 +178,14 @@ body.noscroll{overflow:hidden}
 .cbx-list li{padding:8px 12px;border-radius:8px;cursor:pointer;font-size:14.5px}
 .cbx-list li small{display:block;color:var(--muted);font-size:12px}
 .cbx-list li[aria-selected=true]{background:var(--surface-2)}
-.cbx-list li.on{background:var(--nav);color:#fff}
-.cbx-list li.on small{color:#cfd6e6}
+.cbx-list li.on{background:var(--accent);color:#0F1B33;font-weight:700}
+.cbx-list li.on small{color:#3a4462}
 .cbx-list .none{color:var(--muted);cursor:default}
 .cbx-pick{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1.5px solid var(--ink);border-radius:10px;padding:8px 12px;background:var(--surface-2);min-height:44px}
 .cbx-pick small{color:var(--muted)}
 .pills{display:flex;flex-wrap:wrap;gap:8px}
 .pill{position:relative;display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:99px;padding:6px 12px;font-weight:600;font-size:13.5px;cursor:pointer;background:var(--surface);user-select:none}
-.pill:has(input:checked){border-color:var(--ink);background:var(--nav);color:#fff}
+.pill:has(input:checked){border-color:var(--accent);background:var(--accent);color:#0F1B33}
 .pill input{position:absolute;opacity:0;pointer-events:none}
 .pill:has(input:focus-visible){outline:3px solid var(--focus);outline-offset:2px}
 
@@ -315,7 +295,7 @@ tr.off{opacity:.55}
 .acc-av{width:72px;height:72px;border-radius:50%;background:var(--nav);color:var(--accent);display:grid;place-items:center;font:700 26px var(--display)}
 .acc-id .role-b{display:inline-block}
 .date-f{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);font-weight:600}
-.ashell .toolbar .date-f input{min-width:0;width:auto}
+.ashell .toolbar .date-f .pk{width:170px}
 .save-bar{position:sticky;bottom:0;z-index:5;display:flex;justify-content:flex-end;gap:10px;padding:12px 0;margin-top:14px;background:linear-gradient(transparent,var(--bg) 35%)}
 form.settings .lf-bar{margin-top:6px}
 .src-box{border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0}
