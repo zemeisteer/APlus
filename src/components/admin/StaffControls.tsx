@@ -36,7 +36,7 @@ function AddStaffModal({ locale, onClose, onDone }: { locale: Locale; onClose: (
   return (
     <Modal title={t("stf_new")} onClose={onClose} locale={locale}>
       <p className="muted" style={{ marginTop: 0 }}>{t("stf_new_lead")}</p>
-      <form onSubmit={noReset(action)} noValidate className="staff-form">
+      <form method="post" onSubmit={noReset(action)} noValidate className="staff-form">
         <input type="hidden" name="locale" value={locale} />
         <div className="form-grid">
           <div className="field full">

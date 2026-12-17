@@ -19,7 +19,7 @@ export function TwoFactorPanel({ locale, since }: { locale: Locale; since: strin
           <span className="chip d-easy">{t("tf_on")}</span> {t("tf_since")}: {since}
         </p>
         {on.ok && <div className="note">{on.ok}</div>}
-        <form onSubmit={noReset(offAction)} noValidate>
+        <form method="post" onSubmit={noReset(offAction)} noValidate>
           <input type="hidden" name="locale" value={locale} />
           <p className="muted">{t("tf_off_lead")}</p>
           <div className="form-grid">
@@ -54,7 +54,7 @@ export function TwoFactorPanel({ locale, since }: { locale: Locale; since: strin
   }
 
   return (
-    <form onSubmit={noReset(onAction)} noValidate className="tf-setup">
+    <form method="post" onSubmit={noReset(onAction)} noValidate className="tf-setup">
       <input type="hidden" name="locale" value={locale} />
       <p style={{ marginTop: 0 }}>{t("tf_scan")}</p>
       {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -33,7 +33,9 @@ test("admin creates a teacher, a group, and the audit log records it", async ({ 
   await page.selectOption("#g-teach", { label: "Kamola T." });
   await page.check('.modal input[name=day][value="1"]', { force: true });
   await page.check('.modal input[name=day][value="3"]', { force: true });
-  await page.fill("#g-time", "17:00");
+  await page.click("#g-time");
+  await page.locator(".pk-time .pk-col").first().getByRole("button", { name: "17", exact: true }).click();
+  await page.locator(".pk-time .pk-col").nth(1).getByRole("button", { name: "00", exact: true }).click();
   await page.click(".modal button[type=submit].accent");
   await expect(page).toHaveURL(/groups\/\w+\?saved/);
   await expect(page.locator(".sub-t")).toContainText("Mon/Wed 17:00");

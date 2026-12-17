@@ -28,7 +28,7 @@ export function KeyRow({ locale, name, shown, source, plain, can, updated }: {
         {can && <button type="button" className="btn sm ghost" onClick={() => setOpen((o) => !o)} aria-expanded={open}>{t(open ? "cancel" : source === "panel" ? "key_change" : "key_set")}</button>}
       </div>
       {open && (
-        <form className="keyrow-f" onSubmit={noReset(action)} autoComplete="off">
+        <form method="post" className="keyrow-f" onSubmit={noReset(action)} autoComplete="off">
           <input type="hidden" name="locale" value={locale} />
           <input type="hidden" name="name" value={name} />
           <label className="field">

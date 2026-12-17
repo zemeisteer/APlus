@@ -15,9 +15,17 @@ export async function loginStudent(page: Page, phone = DEMO_STUDENT.phone, passw
 
 export async function loginStaff(page: Page, email = E2E_ADMIN.email, password = E2E_ADMIN.password) {
   await page.goto("/en/admin/login");
+  // Wait for the page's scripts: a click before that would only reload the sign-in page.
+  await page.waitForLoadState("networkidle");
   await page.fill("input[name=email]", email);
   await page.fill("input[name=password]", password);
   await page.click("main button[type=submit]");
+  // Done when the panel opens, the 2FA step shows or an error is shown (never move on mid-request).
+  await Promise.race([
+    page.waitForURL((u) => !/\/admin\/login/.test(u.pathname), { timeout: 30_000 }),
+    page.locator("#ad-code").waitFor({ timeout: 30_000 }),
+    page.locator("main .err[role=alert]").waitFor({ timeout: 30_000 }),
+  ]).catch(() => {});
   await page.waitForLoadState("networkidle");
 }
 

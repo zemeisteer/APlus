@@ -38,7 +38,7 @@ function AddApplicationModal({ locale, courses, onClose }: { locale: Locale; cou
   return (
     <Modal title={t("app_new")} onClose={onClose} locale={locale} wide>
       <p className="muted" style={{ marginTop: 0 }}>{t("app_new_lead")}</p>
-      <form onSubmit={noReset(action)} noValidate>
+      <form method="post" onSubmit={noReset(action)} noValidate>
         <input type="hidden" name="locale" value={locale} />
         <div className="form-grid">
           <div className="field">

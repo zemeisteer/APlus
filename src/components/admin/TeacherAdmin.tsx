@@ -73,7 +73,7 @@ function TeacherModal({ locale, x, next, onClose }: { locale: Locale; x?: Teache
   }, [state]);
   return (
     <Modal title={x ? t("tch_edit") : t("add_teacher")} onClose={onClose} locale={locale} wide>
-      <form onSubmit={noReset(action)} noValidate encType="multipart/form-data">
+      <form method="post" onSubmit={noReset(action)} noValidate encType="multipart/form-data">
         <input type="hidden" name="locale" value={locale} />
         {x && <input type="hidden" name="id" value={x.id} />}
         <div className="tform">

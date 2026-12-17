@@ -17,7 +17,7 @@ export function ForgotForm({ locale, kind }: { locale: Locale; kind: "student" |
     <div className="panel" style={{ maxWidth: 520 }}>
       <h3>{t("fg_h")}</h3>
       {!step2 ? (
-        <form onSubmit={noReset(send)} noValidate key={`s${again}`}>
+        <form method="post" onSubmit={noReset(send)} noValidate key={`s${again}`}>
           <p className="muted" style={{ marginTop: -6, fontSize: 14 }}>{t(kind === "staff" ? "fg_lead_staff" : "fg_lead_student")}</p>
           <input type="hidden" name="locale" value={locale} />
           <input type="hidden" name="kind" value={kind} />
@@ -32,7 +32,7 @@ export function ForgotForm({ locale, kind }: { locale: Locale; kind: "student" |
           </div>
         </form>
       ) : (
-        <form onSubmit={noReset(reset)} noValidate>
+        <form method="post" onSubmit={noReset(reset)} noValidate>
           <div className="note ok" role="status">{t("code_sent_maybe", email)}</div>
           <input type="hidden" name="locale" value={locale} />
           <input type="hidden" name="kind" value={kind} />
@@ -82,14 +82,14 @@ export function EmailForm({ locale, current }: { locale: Locale; current: string
       {!editing ? (
         <button className="btn ghost sm" type="button" onClick={() => setEditing(true)}>{t("em_change")}</button>
       ) : !email || round > 0 ? (
-        <form className="row" onSubmit={(e) => { setRound(0); noReset(send)(e); }} noValidate style={{ flexWrap: "wrap" }}>
+        <form method="post" className="row" onSubmit={(e) => { setRound(0); noReset(send)(e); }} noValidate style={{ flexWrap: "wrap" }}>
           <input type="hidden" name="locale" value={locale} />
           <input name="email" type="email" inputMode="email" autoComplete="email" placeholder="name@example.com" aria-label={t("f_email")} required style={{ flex: "1 1 220px" }} />
           <button className="btn sm" type="submit" disabled={p1}>{t("code_send_btn")}</button>
           {s1.error && <div className="err" role="alert" style={{ width: "100%" }}>{s1.error}</div>}
         </form>
       ) : (
-        <form onSubmit={noReset(confirm)} noValidate>
+        <form method="post" onSubmit={noReset(confirm)} noValidate>
           <div className="note ok" role="status">{t("code_sent", email)}</div>
           <input type="hidden" name="locale" value={locale} />
           <input type="hidden" name="email" value={email} />

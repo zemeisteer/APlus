@@ -10,7 +10,7 @@ export function LoginForm({ locale }: { locale: Locale }) {
   const t = getT(locale);
   const [state, action, pending] = useActionState<FormState, FormData>(loginStudent, {});
   return (
-    <form className="panel" onSubmit={noReset(action)} noValidate>
+    <form method="post" className="panel" onSubmit={noReset(action)} noValidate>
       <h3>{t("login_h")}</h3>
       <p className="muted" style={{ margin: "-6px 0 16px", fontSize: 14 }}>{t("login_lead")}</p>
       <input type="hidden" name="locale" value={locale} />
@@ -37,7 +37,7 @@ export function RegisterForm({ locale }: { locale: Locale }) {
   const t = getT(locale);
   const [state, action, pending] = useActionState<FormState, FormData>(registerStudent, {});
   return (
-    <form className="panel" onSubmit={noReset(action)} noValidate>
+    <form method="post" className="panel" onSubmit={noReset(action)} noValidate>
       <h3>{t("reg_h")}</h3>
       <p className="muted" style={{ margin: "-6px 0 16px", fontSize: 14 }}>{t("reg_lead")}</p>
       <input type="hidden" name="locale" value={locale} />
@@ -72,7 +72,7 @@ export function PasswordForm({ locale, must }: { locale: Locale; must: boolean }
   const t = getT(locale);
   const [state, action, pending] = useActionState<FormState, FormData>(changePassword, {});
   return (
-    <form className="panel" onSubmit={noReset(action)} noValidate style={{ maxWidth: 520 }}>
+    <form method="post" className="panel" onSubmit={noReset(action)} noValidate style={{ maxWidth: 520 }}>
       {must && <div className="note">{t("pw_must")}</div>}
       <input type="hidden" name="locale" value={locale} />
       <div className="form-grid">
@@ -101,7 +101,7 @@ export function DeleteAccountForm({ locale }: { locale: Locale }) {
   const t = getT(locale);
   const [state, action, pending] = useActionState<FormState, FormData>(deleteMyAccount, {});
   return (
-    <form onSubmit={noReset(action)} noValidate>
+    <form method="post" onSubmit={noReset(action)} noValidate>
       <input type="hidden" name="locale" value={locale} />
       <p className="muted" style={{ marginTop: 0 }}>{t("del_lead")}</p>
       <div className="form-grid">

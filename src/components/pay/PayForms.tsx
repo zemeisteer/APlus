@@ -18,7 +18,7 @@ export function NewPaymentForm({ locale, courses, methods, defaultCourse }: { lo
   const [method, setMethod] = useState(methods[0]);
   const c = courses.find((x) => x.id === cid);
   return (
-    <form className="panel" onSubmit={noReset(action)} noValidate>
+    <form method="post" className="panel" onSubmit={noReset(action)} noValidate>
       <h3>{t("pay_new")}</h3>
       <input type="hidden" name="locale" value={locale} />
       <div className="form-grid">
@@ -88,7 +88,7 @@ export function ReceiptForm({ locale, id, again }: { locale: Locale; id: string;
   const [preview, setPreview] = useState<string | null>(null);
   const [shrinking, setShrinking] = useState(false);
   return (
-    <form
+    <form method="post"
       onSubmit={async (e) => {
         e.preventDefault();
         const fd = new FormData(e.currentTarget);
@@ -151,7 +151,7 @@ export function CashForm({ locale, students, courses, groups, onDone }: { locale
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
   return (
-    <form onSubmit={noReset(action)} noValidate className="cash-form">
+    <form method="post" onSubmit={noReset(action)} noValidate className="cash-form">
       <input type="hidden" name="locale" value={locale} />
       <div className="form-grid">
         <div className="field">
@@ -222,7 +222,7 @@ export function RejectForm({ id, locale }: { id: string; locale: Locale }) {
   const [open, setOpen] = useState(false);
   if (!open) return <button type="button" className="btn sm text" onClick={() => setOpen(true)}>{t("pay_reject")}</button>;
   return (
-    <form action={rejectPayment} className="row" style={{ gap: 6 }}>
+    <form method="post" action={rejectPayment} className="row" style={{ gap: 6 }}>
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="id" value={id} />
       <input name="reason" type="text" required maxLength={300} placeholder={t("pay_reason")} aria-label={t("pay_reason")} autoFocus style={{ minWidth: 140 }} />

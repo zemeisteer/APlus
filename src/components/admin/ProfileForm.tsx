@@ -16,7 +16,7 @@ export function ProfileForm({ locale, name, email }: { locale: Locale; name: str
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
   return (
-    <form onSubmit={noReset(action)} noValidate>
+    <form method="post" onSubmit={noReset(action)} noValidate>
       <input type="hidden" name="locale" value={locale} />
       <div className="form-grid">
         <div className="field full">

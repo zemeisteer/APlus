@@ -58,7 +58,7 @@ function StudentFormModal({
   const s = student;
   return (
     <Modal title={s ? `${t("stu_edit")}: ${s.name}` : t("stu_new")} onClose={onClose} locale={locale} wide>
-      <form onSubmit={noReset(action)} noValidate className="stu-form">
+      <form method="post" onSubmit={noReset(action)} noValidate className="stu-form">
         <input type="hidden" name="locale" value={locale} />
         {s && <input type="hidden" name="id" value={s.id} />}
         <fieldset className="fset">

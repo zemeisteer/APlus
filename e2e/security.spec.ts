@@ -1,5 +1,5 @@
 import { test, expect } from "./fixtures";
-import { createHmac } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import { DEMO_TEACHER, loginStaff, withDb } from "./helpers";
 import { E2E_APP_SECRET } from "./keys";
 
@@ -105,7 +105,10 @@ test("staff see their signed-in devices and can sign out the others", async ({ p
 test("the panel heartbeat extends a staff session; without one it is refused", async ({ page, request }) => {
   expect((await request.post("/api/admin/ping")).status()).toBe(401);
   await loginStaff(page, DEMO_TEACHER.email, DEMO_TEACHER.password);
-  const exp = () => withDb(async (c) => new Date((await c.query(`SELECT "expiresAt" FROM "Session" s JOIN "Admin" a ON a.id = s."userId" WHERE a.email = $1 ORDER BY s."createdAt" DESC LIMIT 1`, [DEMO_TEACHER.email])).rows[0].expiresAt).getTime());
+  // This browser's own session (by its cookie), not just the newest one of the account.
+  const token = (await page.context().cookies()).find((c) => c.name === "aplus_a")!.value;
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  const exp = () => withDb(async (c) => new Date((await c.query(`SELECT "expiresAt" FROM "Session" WHERE "tokenHash" = $1`, [tokenHash])).rows[0].expiresAt).getTime());
   await withDb((c) => c.query(`UPDATE "Session" SET "expiresAt" = now() + interval '1 hour' WHERE "userId" = (SELECT id FROM "Admin" WHERE email = $1)`, [DEMO_TEACHER.email]));
   const before = await exp();
   expect((await page.request.post("/api/admin/ping")).status()).toBe(204);
@@ -124,7 +127,8 @@ test("2FA: set up, sign in with a code, remember the device, and an email reset 
     await page.fill("#tf-code", "000000");
     await page.getByRole("button", { name: "Confirm" }).click();
     await expect(page.getByText(/Wrong or old code/)).toBeVisible();
-    await page.fill("#tf-code", totpCode(secret, stepAt()));
+    const setupStep = stepAt();
+    await page.fill("#tf-code", totpCode(secret, setupStep));
     await page.getByRole("button", { name: "Confirm" }).click();
     await expect(page.getByText(/2FA is on/)).toBeVisible();
 
@@ -134,11 +138,11 @@ test("2FA: set up, sign in with a code, remember the device, and an email reset 
     await loginStaff(page, M.email, M.password);
     await expect(page.locator("#ad-code")).toBeVisible();
     expect((await page.context().cookies()).some((c) => c.name === "aplus_a")).toBe(false);
-    // The code used for setup cannot be used again.
-    await page.fill("#ad-code", totpCode(secret, stepAt()));
+    // The code used for setup cannot be used again (the exact same code, even if a new 30-second step began).
+    await page.fill("#ad-code", totpCode(secret, setupStep));
     await page.getByRole("button", { name: "Confirm" }).click();
     await expect(page.getByText(/Wrong or old code/)).toBeVisible();
-    await page.fill("#ad-code", totpCode(secret, stepAt() + 1));
+    await page.fill("#ad-code", totpCode(secret, Math.max(stepAt(), setupStep) + 1));
     await page.check("input[name=remember]");
     await page.getByRole("button", { name: "Confirm" }).click();
     await page.waitForURL(/admin(?!\/login)/);
@@ -286,5 +290,65 @@ test("integration keys: teachers get a 404, an admin without 2FA cannot change t
   // No key is ever written unencrypted.
   const plain = await withDb(async (c) => (await c.query(`SELECT count(*)::int AS n FROM "IntegrationKey" WHERE value NOT LIKE '%.%.%'`)).rows[0].n);
   expect(plain).toBe(0);
+  await ctx.close();
+});
+
+test("integration keys: with 2FA an admin saves a key; wrong or reused codes change nothing; only an encrypted value and the key name are kept", async ({ page }) => {
+  const { totpCode, stepAt } = await import("../src/lib/totp");
+  const value = "desmos-e2e-" + Date.now() + "-WXYZ";
+  try {
+    await loginStaff(page);
+    await page.goto("/en/admin/account");
+    await page.getByRole("button", { name: "Turn on 2FA" }).click();
+    const secret = (await page.locator(".tf-key").textContent())!.replace(/\s/g, "");
+    const setupStep = stepAt();
+    await page.fill("#tf-code", totpCode(secret, setupStep));
+    await page.getByRole("button", { name: "Confirm" }).click();
+    await expect(page.getByText(/2FA is on/)).toBeVisible();
+
+    await page.goto("/en/admin/settings/keys");
+    const row = page.locator("li.keyrow", { hasText: "DESMOS_API_KEY" });
+    await row.getByRole("button", { name: "Set" }).click();
+    await row.locator("input[name=value]").fill(value);
+    // A wrong code, then the code already used for the 2FA setup: both refused, nothing stored.
+    await row.locator("input[name=code]").fill("000000");
+    await row.getByRole("button", { name: "Save" }).click();
+    await expect(row.locator(".err")).toContainText(/Wrong or used code/);
+    await row.locator("input[name=code]").fill(totpCode(secret, setupStep));
+    await row.getByRole("button", { name: "Save" }).click();
+    await expect(row.locator(".err")).toContainText(/Wrong or used code/);
+    expect(await withDb(async (c) => (await c.query(`SELECT count(*)::int AS n FROM "IntegrationKey"`)).rows[0].n)).toBe(0);
+
+    await row.locator("input[name=code]").fill(totpCode(secret, Math.max(stepAt(), setupStep) + 1));
+    await row.getByRole("button", { name: "Save" }).click();
+    await expect(row).toContainText("••••WXYZ");
+    await expect(row).toContainText("From panel");
+    // The page never carries the value; the database keeps it encrypted; the audit log names the key only.
+    expect(await page.content()).not.toContain(value);
+    const stored = await withDb(async (c) => (await c.query(`SELECT value, last4 FROM "IntegrationKey" WHERE name = 'DESMOS_API_KEY'`)).rows[0]);
+    expect(stored.value).not.toContain("desmos-e2e");
+    expect(stored.value.split(".")).toHaveLength(3);
+    expect(stored.last4).toBe("WXYZ");
+    const audit = await withDb(async (c) => (await c.query(`SELECT target, detail FROM "AuditLog" WHERE action = 'integration_key.set' ORDER BY "createdAt" DESC LIMIT 1`)).rows[0]);
+    expect(audit.target).toBe("DESMOS_API_KEY");
+    expect(JSON.stringify(audit)).not.toContain("desmos-e2e");
+  } finally {
+    await withDb((c) => c.query(`DELETE FROM "IntegrationKey"`));
+    await withDb((c) => c.query(`UPDATE "Admin" SET "totpSecret" = NULL, "totpPending" = NULL, "totpEnabledAt" = NULL, "totpLastStep" = 0 WHERE email = 'admin@example.com'`));
+  }
+});
+
+test("a sign-in form sent before the page's scripts load never puts the password in the address", async ({ browser }) => {
+  const ctx = await browser.newContext({ javaScriptEnabled: false });
+  const page = await ctx.newPage();
+  for (const [url, user, pw] of [["/en/login", "#l-phone", "#l-pw"], ["/en/admin/login", "input[name=email]", "input[name=password]"]]) {
+    await page.goto(url);
+    await page.fill(user, url.includes("admin") ? "nobody@example.com" : "901234567");
+    await page.fill(pw, "never-in-a-url-123");
+    expect(await page.locator(`form:has(${pw})`).getAttribute("method")).toBe("post");
+    await page.locator(`form:has(${pw}) button[type=submit]`).first().click();
+    await page.waitForLoadState();
+    expect(page.url()).not.toContain("never-in-a-url");
+  }
   await ctx.close();
 });

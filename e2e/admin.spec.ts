@@ -61,7 +61,8 @@ test("an application becomes a student with a temporary password", async ({ page
   await s.fill("#p-cur", temp);
   await s.fill("#p-new", "mynewpass");
   await s.fill("#p-new2", "mynewpass");
-  await s.click("main button[type=submit]");
+  // The cabinet sidebar has its own (sign-out) form: press the password form's button.
+  await s.click("form:has(#p-new2) button[type=submit]");
   await expect(s).toHaveURL(/\/en\/cabinet$/);
 });
 
@@ -73,8 +74,8 @@ test("question bank: image upload, math, CSV import", async ({ page }) => {
   fs.writeFileSync(fake, "not an image");
   await loginStaff(page);
   await page.goto("/en/admin/questions/new");
-  await page.check("input[name=section][value=MATH]");
-  await page.check("input[name=difficulty][value=HARD]");
+  await page.click(".seg-pick label:has(input[name=section][value=MATH])");
+  await page.click(".seg-pick label:has(input[name=difficulty][value=HARD])");
   await page.fill("#q-topic", "Quadratics");
   await page.fill("#q-stem", String.raw`Solve \( x^2 = 16 \) for positive \( x \).`);
   for (const [i, v] of ["2", "4", "8", "16"].entries()) await page.fill(`#q-o${i}`, v);

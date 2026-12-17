@@ -15,7 +15,7 @@ function CodeStep({ locale, onBack }: { locale: Locale; onBack: (error?: string)
     if (state.error && !state.twofa) onBack(state.error);
   }, [state, onBack]);
   return (
-    <form onSubmit={noReset(action)} noValidate>
+    <form method="post" onSubmit={noReset(action)} noValidate>
       <input type="hidden" name="locale" value={locale} />
       <div className="form-grid">
         <p className="full muted" style={{ margin: 0 }}>{t("tf_step")}</p>
@@ -44,7 +44,7 @@ export function AdminLoginForm({ locale, notice }: { locale: Locale; notice?: st
   }
   const submit = noReset(action);
   return (
-    <form onSubmit={(e) => { setStepError(null); submit(e); }} noValidate>
+    <form method="post" onSubmit={(e) => { setStepError(null); submit(e); }} noValidate>
       <input type="hidden" name="locale" value={locale} />
       <div className="form-grid">
         {notice && <div className="note full">{notice}</div>}

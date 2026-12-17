@@ -28,7 +28,7 @@ export function ApplyForm({ locale, courses, preset, stamp }: { locale: Locale; 
   }
   const e = state.ok ? {} : state.errors ?? {};
   return (
-    <form className="panel" onSubmit={noReset(action)} noValidate key={dismissed ?? ""}>
+    <form method="post" className="panel" onSubmit={noReset(action)} noValidate key={dismissed ?? ""}>
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="ft" value={stamp} />
       <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: "absolute", left: -9999 }} />

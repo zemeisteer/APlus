@@ -142,7 +142,7 @@ export function StaffPasswordForm({ locale, must }: { locale: Locale; must: bool
   const t = getT(locale);
   const [state, action, pending] = useActionState<FormState, FormData>(changeStaffPassword, {});
   return (
-    <form onSubmit={noReset(action)} noValidate>
+    <form method="post" onSubmit={noReset(action)} noValidate>
       {must && <div className="note">{t("acc_must")}</div>}
       <input type="hidden" name="locale" value={locale} />
       <div className="form-grid">

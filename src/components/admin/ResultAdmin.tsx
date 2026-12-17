@@ -94,7 +94,7 @@ function ResultModal({ locale, x, onClose }: { locale: Locale; x?: ResultItem; o
   if (x && !years.includes(x.year)) years.push(x.year);
   return (
     <Modal title={x ? t("res_edit") : t("res_add")} onClose={onClose} locale={locale} wide>
-      <form onSubmit={noReset(action)} noValidate encType="multipart/form-data">
+      <form method="post" onSubmit={noReset(action)} noValidate encType="multipart/form-data">
         <input type="hidden" name="locale" value={locale} />
         {x && <input type="hidden" name="id" value={x.id} />}
         <div className="rform">

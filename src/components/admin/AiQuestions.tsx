@@ -59,7 +59,7 @@ function AiForm({ locale, kind, topics, onDone }: { locale: Locale; kind: "gen" 
     }
   }, [state, locale, onDone, router, t]);
   return (
-    <form onSubmit={noReset(action)} aria-busy={pending}>
+    <form method="post" onSubmit={noReset(action)} aria-busy={pending}>
       <input type="hidden" name="locale" value={locale} />
       <div className="form-grid">
         {kind === "gen" ? (

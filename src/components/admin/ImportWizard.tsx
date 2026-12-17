@@ -58,7 +58,7 @@ export function ImportWizard({ kind, locale }: { kind: Kind; locale: Locale }) {
 
   return (
     <>
-      <form
+      <form method="post"
         key={fileKey}
         className="panel"
         onSubmit={(e) => {

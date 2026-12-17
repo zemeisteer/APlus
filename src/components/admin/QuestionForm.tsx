@@ -19,7 +19,7 @@ export function QuestionForm({ locale, q, tests, ai = false, topics = [] }: { lo
   const [type, setType] = useState<"MCQ" | "NUM">(q?.type ?? "MCQ");
   const [preview, setPreview] = useState<string | null>(null);
   return (
-    <form className="panel" onSubmit={noReset(action)} noValidate>
+    <form method="post" className="panel" onSubmit={noReset(action)} noValidate>
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="id" value={q?.id ?? ""} />
       {q?.draft && (
