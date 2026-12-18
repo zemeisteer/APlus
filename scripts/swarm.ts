@@ -16,7 +16,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import pg from "pg";
-import bcrypt from "bcryptjs";
+import { hashPassword } from "../src/lib/password";
 import { randomBytes, randomInt } from "node:crypto";
 import { chromium, type Browser } from "@playwright/test";
 
@@ -143,7 +143,7 @@ async function main() {
   const rest = users.slice(B);
   for (let s = 0; s < rest.length; s += 200) {
     const chunk = rest.slice(s, s + 200);
-    const hashes = await Promise.all(chunk.map((u) => bcrypt.hash(u.password, 10)));
+    const hashes = await Promise.all(chunk.map((u) => hashPassword(u.password)));
     const vals: string[] = [];
     const params: string[] = [];
     chunk.forEach((u, k) => {

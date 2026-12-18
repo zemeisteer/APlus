@@ -33,10 +33,16 @@ export default async function Cabinet({ params, searchParams }: { params: Promis
     db.test.findMany({ where: { published: true }, orderBy: { sortOrder: "asc" } }),
     db.attempt.findMany({ where: { studentId: s.id, status: "IN_PROGRESS" }, select: { id: true, testId: true } }),
   ]);
-  const counts = await Promise.all(
-    tests.map((x) => (x.modular ? testPool(x).then((p) => planModules(x, p).reduce((n, m) => n + m.size, 0)) : testQuestionIds(x).then((ids) => ids.length))),
+  // One question-pool read per test gives both its size and its minutes.
+  const sizes = await Promise.all(
+    tests.map(async (x) => {
+      if (!x.modular) return { count: (await testQuestionIds(x)).length, minutes: x.minutes };
+      const plan = planModules(x, await testPool(x));
+      return { count: plan.reduce((n, m) => n + m.size, 0), minutes: plan.reduce((n, m) => n + m.minutes, 0) };
+    }),
   );
-  const mins = await Promise.all(tests.map((x) => (x.modular ? testPool(x).then((p) => planModules(x, p).reduce((n, m) => n + m.minutes, 0)) : x.minutes)));
+  const counts = sizes.map((z) => z.count);
+  const mins = sizes.map((z) => z.minutes);
   const totals = attempts.map((a) => a.total);
   const best = totals.length ? Math.max(...totals) : 0;
   const last = totals.at(-1) ?? 0;

@@ -2,7 +2,6 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { createHash, randomBytes } from "node:crypto";
-import bcrypt from "bcryptjs";
 import { db } from "./db";
 import type { Locale } from "./i18n";
 import { clientIp } from "./rate-limit";
@@ -13,8 +12,7 @@ const TTL_MS: Record<Kind, number> = { STUDENT: 30 * 864e5, ADMIN: 12 * 3600e3 }
 
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 
-export const hashPassword = (pw: string) => bcrypt.hash(pw, 10);
-export const verifyPassword = (pw: string, hash: string) => bcrypt.compare(pw, hash);
+export { hashPassword, verifyPassword } from "./password";
 
 /** Readable temporary password, e.g. "k7m-p4x-9qd". */
 export function tempPassword(): string {

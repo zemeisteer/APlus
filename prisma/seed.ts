@@ -5,7 +5,7 @@
 import "dotenv/config";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
-import bcrypt from "bcryptjs";
+import { hashPassword } from "../src/lib/password";
 import { scoreOf } from "../src/lib/scoring";
 import { addDays, dayKey, keyToDate, DAY_MS } from "../src/lib/dates";
 
@@ -167,12 +167,12 @@ async function seedDemo() {
     return;
   }
   const today = dayKey();
-  const hash = await bcrypt.hash("demo1234", 10);
+  const hash = await hashPassword("demo1234");
   const tests = Object.fromEntries((await db.test.findMany()).map((t) => [t.slug, t]));
   // A demo teacher (password demo-teacher-1) with one of the two demo groups.
   const teacher = await db.admin.upsert({
     where: { email: "teacher@example.com" },
-    create: { email: "teacher@example.com", name: "Demo Teacher", role: "TEACHER", passwordHash: await bcrypt.hash("demo-teacher-1", 10) },
+    create: { email: "teacher@example.com", name: "Demo Teacher", role: "TEACHER", passwordHash: await hashPassword("demo-teacher-1") },
     update: {},
   });
   const courseList = await db.course.findMany({ orderBy: { sortOrder: "asc" } });
@@ -184,7 +184,7 @@ async function seedDemo() {
   // A demo manager (password demo-manager-1): applications, students, payments and groups only.
   await db.admin.upsert({
     where: { email: "manager@example.com" },
-    create: { email: "manager@example.com", name: "Demo Manager", role: "MANAGER", passwordHash: await bcrypt.hash("demo-manager-1", 10) },
+    create: { email: "manager@example.com", name: "Demo Manager", role: "MANAGER", passwordHash: await hashPassword("demo-manager-1") },
     update: {},
   });
   for (let i = 0; i < PROF.length; i++) {

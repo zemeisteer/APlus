@@ -109,6 +109,8 @@ test("the panel heartbeat extends a staff session; without one it is refused", a
   const token = (await page.context().cookies()).find((c) => c.name === "aplus_a")!.value;
   const tokenHash = createHash("sha256").update(token).digest("hex");
   const exp = () => withDb(async (c) => new Date((await c.query(`SELECT "expiresAt" FROM "Session" WHERE "tokenHash" = $1`, [tokenHash])).rows[0].expiresAt).getTime());
+  // Leave the panel so its own heartbeat cannot run between the shortening below and the check.
+  await page.goto("about:blank");
   await withDb((c) => c.query(`UPDATE "Session" SET "expiresAt" = now() + interval '1 hour' WHERE "userId" = (SELECT id FROM "Admin" WHERE email = $1)`, [DEMO_TEACHER.email]));
   const before = await exp();
   expect((await page.request.post("/api/admin/ping")).status()).toBe(204);

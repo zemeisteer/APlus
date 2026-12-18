@@ -1,4 +1,5 @@
 "use server";
+import { dummyHash, needsRehash } from "@/lib/password";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
@@ -26,10 +27,16 @@ export async function loginStudent(_p: FormState, fd: FormData): Promise<FormSta
   const keys: [LimitName, string][] = [["signinPair", `s:${phone}:${ip}`], ["signinAccount", `s:${phone}`]];
   if (await overLimit(...keys, ["signinIp", ip])) return { error: t("err_too_many") };
   const s = phone ? await db.student.findUnique({ where: { phone } }) : null;
-  if (!s || !(await verifyPassword(password, s.passwordHash))) return { error: t("err_login") };
+  if (!s) {
+    await verifyPassword(password, await dummyHash()); // same time whether or not the phone is registered
+    return { error: t("err_login") };
+  }
+  if (!(await verifyPassword(password, s.passwordHash))) return { error: t("err_login") };
   // Success forgets this account's count, never the IP's.
   await resetLimit(...keys);
-  await db.student.update({ where: { id: s.id }, data: { lastLoginAt: new Date() } });
+  // An old-format hash is replaced now that the password is known.
+  const upgrade = needsRehash(s.passwordHash) ? { passwordHash: await hashPassword(password) } : {};
+  await db.student.update({ where: { id: s.id }, data: { lastLoginAt: new Date(), ...upgrade } });
   await createSession("STUDENT", s.id);
   redirect(`/${locale}/cabinet${s.mustChangePassword ? "/password" : ""}`);
 }

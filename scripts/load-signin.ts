@@ -10,12 +10,15 @@
  * 4. Deletes the throw-away students and their sessions.
  */
 import pg from "pg";
-import bcrypt from "bcryptjs";
+import { hashPassword } from "../src/lib/password";
 import { randomBytes } from "node:crypto";
 import { chromium } from "@playwright/test";
 
 const base = process.argv[2] || "http://localhost:3100";
 const N = Number(process.argv[3] || 1000);
+// Connections to the app at a time, as a reverse proxy (nginx) would keep; everyone still arrives at once and waits
+// in the queue, and each person's time counts from the moment they all pressed "Sign in".
+const CONN = Number(process.argv[4] || 64);
 const dbUrl = process.env.E2E_DATABASE_URL || "";
 const host = new URL(base).hostname;
 if (!/_e2e$/.test(new URL(dbUrl).pathname.slice(1))) throw new Error("Refusing: E2E_DATABASE_URL must point at a *_e2e database");
@@ -29,7 +32,7 @@ async function main() {
   const db = new pg.Client({ connectionString: dbUrl.replace(/\?.*$/, "") });
   await db.connect();
   const password = "Load-" + randomBytes(6).toString("hex");
-  const hash = await bcrypt.hash(password, 10);
+  const hash = await hashPassword(password);
   await db.query(`DELETE FROM "Student" WHERE phone LIKE '${PREFIX}%'`);
   const values: string[] = [];
   const params: string[] = [];
@@ -65,8 +68,18 @@ async function main() {
   await db.query(`DELETE FROM "Session" WHERE "userId" IN (SELECT id FROM "Student" WHERE phone LIKE '${PREFIX}%')`);
 
   const headers = Object.fromEntries(Object.entries(cap.headers).filter(([k]) => !["content-length", "cookie", "host"].includes(k)));
+  let inFlight = 0;
+  const waiting: (() => void)[] = [];
+  async function slot<T>(run: () => Promise<T>): Promise<T> {
+    if (inFlight >= CONN) await new Promise<void>((ok) => waiting.push(ok));
+    inFlight++;
+    try { return await run(); } finally { inFlight--; waiting.shift()?.(); }
+  }
   async function signIn(i: number, ip: string) {
     const t0 = performance.now();
+    return slot(() => send(i, ip, t0));
+  }
+  async function send(i: number, ip: string, t0: number) {
     try {
       const r = await fetch(`${base}/en/login`, {
         method: "POST",
@@ -78,11 +91,12 @@ async function main() {
       await r.arrayBuffer();
       return { ok, status: r.status, ms: performance.now() - t0 };
     } catch (e) {
-      return { ok: false, status: 0, ms: performance.now() - t0, err: (e as Error).message };
+      const c = (e as { cause?: { code?: string; message?: string } }).cause;
+      return { ok: false, status: 0, ms: performance.now() - t0, err: c?.code || c?.message || (e as Error).message };
     }
   }
 
-  console.log(`signing in ${N} students at once…`);
+  console.log(`signing in ${N} students at once (through ${CONN} connections, like a proxy)…`);
   const t0 = performance.now();
   const res = await Promise.all(Array.from({ length: N }, (_, i) => signIn(i, `10.${(i >> 16) & 255}.${(i >> 8) & 255}.${i & 255}`)));
   const total = performance.now() - t0;
@@ -91,6 +105,9 @@ async function main() {
   const ok = res.filter((r) => r.ok).length;
   const statuses: Record<string, number> = {};
   for (const r of res) statuses[r.status] = (statuses[r.status] || 0) + 1;
+  const errs: Record<string, number> = {};
+  for (const r of res) if ("err" in r && r.err) errs[String(r.err)] = (errs[String(r.err)] || 0) + 1;
+  if (Object.keys(errs).length) console.log("client errors:", errs);
   const sessions = (await db.query(`SELECT count(*)::int AS n FROM "Session" WHERE "userId" IN (SELECT id FROM "Student" WHERE phone LIKE '${PREFIX}%')`)).rows[0].n;
   console.log(JSON.stringify({ users: N, signedIn: ok, failed: N - ok, sessionsInDb: sessions, statuses, totalSeconds: +(total / 1000).toFixed(1), p50ms: pct(50), p95ms: pct(95), maxMs: Math.round(ms[ms.length - 1]) }, null, 2));
 

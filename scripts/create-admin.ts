@@ -7,7 +7,7 @@ import "dotenv/config";
 import { createInterface } from "node:readline";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
-import bcrypt from "bcryptjs";
+import { hashPassword } from "../src/lib/password";
 
 function arg(name: string): string | undefined {
   const i = process.argv.indexOf(`--${name}`);
@@ -33,7 +33,7 @@ async function main() {
   const password = process.env.ADMIN_PASSWORD || (await askHidden("Password (min 10 characters): "));
   if (password.length < 10) throw new Error("Password must be at least 10 characters");
   const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
-  const passwordHash = await bcrypt.hash(password, 12);
+  const passwordHash = await hashPassword(password);
   await db.admin.upsert({ where: { email }, create: { email, name, passwordHash, role }, update: { name, passwordHash, role, active: true, mustChangePassword: false } });
   await db.session.deleteMany({ where: { kind: "ADMIN", userId: (await db.admin.findUnique({ where: { email } }))!.id } });
   console.log(`${role === "ADMIN" ? "Administrator" : "Teacher"} ready: ${email}`);

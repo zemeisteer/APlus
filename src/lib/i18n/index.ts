@@ -42,19 +42,28 @@ export const dayNames = (locale: Locale) => DAYS[locale];
 /** Uzbek month names, Latin script, so we never depend on the runtime's ICU data for uz. */
 const UZ_MONTHS = ["yan", "fev", "mar", "apr", "may", "iyn", "iyl", "avg", "sen", "okt", "noy", "dek"];
 
+// Building an Intl formatter is slow (the cabinet heatmap formats 365 dates per page), so each is made once.
+const FMT = new Map<string, Intl.DateTimeFormat>();
+function fmt(locale: string, opts: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const key = locale + JSON.stringify(opts);
+  let f = FMT.get(key);
+  if (!f) FMT.set(key, (f = new Intl.DateTimeFormat(locale, opts)));
+  return f;
+}
+
 export function fdate(d: Date | string | number, locale: Locale, tz = "Asia/Tashkent"): string {
   const date = new Date(d);
   if (locale === "uz") {
-    const p = new Intl.DateTimeFormat("en-GB", { timeZone: tz, day: "2-digit", month: "numeric", year: "numeric" }).formatToParts(date);
+    const p = fmt("en-GB", { timeZone: tz, day: "2-digit", month: "numeric", year: "numeric" }).formatToParts(date);
     const get = (t: string) => p.find((x) => x.type === t)?.value ?? "";
     return `${get("day")}-${UZ_MONTHS[Number(get("month")) - 1]}, ${get("year")}`;
   }
-  return date.toLocaleDateString(DATE_LOCALE[locale], { timeZone: tz, day: "2-digit", month: "short", year: "numeric" });
+  return fmt(DATE_LOCALE[locale], { timeZone: tz, day: "2-digit", month: "short", year: "numeric" }).format(date);
 }
 
 export function monthShort(d: Date, locale: Locale): string {
   if (locale === "uz") return UZ_MONTHS[d.getUTCMonth()];
-  return d.toLocaleDateString(DATE_LOCALE[locale], { month: "short", timeZone: "UTC" });
+  return fmt(DATE_LOCALE[locale], { month: "short", timeZone: "UTC" }).format(d);
 }
 
 export function money(n: number, locale: Locale): string {

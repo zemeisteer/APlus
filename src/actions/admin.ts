@@ -1,4 +1,5 @@
 "use server";
+import { dummyHash, needsRehash } from "@/lib/password";
 import { redirect } from "next/navigation";
 import { pickPosition, pickSubjects } from "@/lib/teacher-meta";
 import { revalidatePath, updateTag } from "next/cache";
@@ -82,9 +83,12 @@ export async function loginAdmin(_p: FormState, fd: FormData): Promise<FormState
   const keys: [LimitName, string][] = [["signinPair", `a:${email}:${ip}`], ["signinAccount", `a:${email}`]];
   if (await overLimit(...keys, ["signinIp", ip])) return { error: t("err_too_many") };
   const a = await db.admin.findUnique({ where: { email } });
-  if (!a || !a.active || !(await verifyPassword(password, a.passwordHash))) return { error: t("adm_err") };
+  const ok = await verifyPassword(password, a?.passwordHash ?? (await dummyHash())); // same time for unknown emails
+  if (!a || !a.active || !ok) return { error: t("adm_err") };
   // Success forgets this account's count, never the IP's.
   await resetLimit(...keys);
+  // An old-format hash is replaced now that the password is known.
+  if (needsRehash(a.passwordHash)) await db.admin.update({ where: { id: a.id }, data: { passwordHash: await hashPassword(password) } });
   // With 2FA on, the password alone opens nothing: a code from the app comes next (unless this device is remembered).
   if (a.totpEnabledAt && !(await deviceRemembered(a))) {
     await startChallenge(a.id);
