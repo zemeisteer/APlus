@@ -52,9 +52,9 @@ export default async function Payments({ params, searchParams }: { params: Promi
   }).toString();
   const cname = new Map(courses.map((c) => [c.id, L(c.name, locale)]));
   const rows = all.filter((p) => matchesQuery(sp.q ?? "", p.student.name, p.student.phone, String(p.number)));
-  const pg = paginate(rows, sp.page, 25);
   // Waiting receipts first, then everything else newest first.
   rows.sort((a, b) => Number(b.status === "REVIEW") - Number(a.status === "REVIEW"));
+  const pg = paginate(rows, sp.page, 25);
   return (
     <>
       <div className="ahead">

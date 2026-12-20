@@ -90,7 +90,7 @@ export default async function Applications({ params, searchParams }: { params: P
             <tbody>
               {rows.map((a) => (
                 <tr key={a.id}>
-                  <td data-l="№" className="mono">{a.ref}</td>
+                  <td data-l="№" className="mono nowrap">{a.ref}</td>
                   <td className="rt-main">
                     <b>{a.name}</b>
                     <span className="sub-t">{t(a.grade as "g9")} · {t(a.time as "time_m")}</span>

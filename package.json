@@ -12,6 +12,7 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
+    "db:showcase": "tsx scripts/showcase.ts",
     "db:reset": "tsx scripts/guard-dev.ts && prisma migrate reset --force",
     "admin:create": "tsx scripts/create-admin.ts",
     "e2e": "playwright test --trace off",

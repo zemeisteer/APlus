@@ -110,6 +110,12 @@ body.noscroll{overflow:hidden}
 .ashell .tbl-wrap{overflow-x:auto;border-radius:14px}
 .ashell table{table-layout:auto}
 .ashell td{overflow-wrap:anywhere}
+/* With room to spare words stay whole; only codes and emails may break anywhere */
+@media (min-width:1280px){
+  .ashell td{overflow-wrap:break-word;padding-left:10px;padding-right:10px}
+  .ashell th{padding-left:10px;padding-right:10px}
+  .ashell td.mono,.ashell td .mono{overflow-wrap:anywhere}
+}
 .ashell td .row{flex-wrap:wrap;gap:6px}
 .ashell th{white-space:normal}
 .nowrap{white-space:nowrap}

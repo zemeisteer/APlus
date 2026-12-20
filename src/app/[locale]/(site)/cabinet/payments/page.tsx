@@ -50,11 +50,9 @@ export default async function Payments({ params }: { params: Promise<{ locale: s
                 <tbody>
                   {list.map((p) => (
                     <tr key={p.id}>
-                      <td className="mono">#{p.number}</td>
-                      <td style={{ whiteSpace: "nowrap" }}>{fdate(p.createdAt, locale)}</td>
-                      <td>{p.courseId ? cname.get(p.courseId) ?? "—" : "—"}<div className="muted" style={{ fontSize: 12 }}>{t(`m_${p.method}`)} · {t("pay_month_n", p.months)}</div></td>
-                      <td className="num mono" style={{ whiteSpace: "nowrap" }}>{money(p.amount, locale)}</td>
-                      <td><PayChip s={p.status} locale={locale} /></td>
+                      <td><span className="mono">#{p.number}</span><div className="muted" style={{ fontSize: 12 }}>{fdate(p.createdAt, locale)}</div></td>
+                      <td>{p.courseId ? cname.get(p.courseId) ?? "—" : "—"}<div className="muted" style={{ fontSize: 12 }}>{t(`m_${p.method}`).split(" (")[0]} · {t("pay_month_n", p.months)}</div></td>
+                      <td className="num" style={{ whiteSpace: "nowrap" }}><div className="mono" style={{ marginBottom: 4 }}>{money(p.amount, locale)}</div><PayChip s={p.status} locale={locale} /></td>
                       <td><Link className="btn sm ghost" href={`/${locale}/cabinet/payments/${p.id}`}>{t("open")}</Link></td>
                     </tr>
                   ))}
