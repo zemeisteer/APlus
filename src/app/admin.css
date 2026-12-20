@@ -437,3 +437,9 @@ form.settings .lf-bar{margin-top:6px}
 .set-facts dt{color:var(--muted)}
 .set-facts dd{margin:0;font-weight:600;text-align:right}
 @media (max-width:900px){.set-gen{grid-template-columns:minmax(0,1fr)}}
+
+/* Overview: seven cards fill the grid, the month's income (a long sum) takes two places */
+.kpis-over{grid-template-columns:repeat(4,1fr)}
+.kpi-wide{grid-column:span 2}
+.kpi-wide b{white-space:nowrap}
+@media (max-width:760px){.kpis-over{grid-template-columns:repeat(2,1fr)}}

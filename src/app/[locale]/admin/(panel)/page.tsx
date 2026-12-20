@@ -46,14 +46,14 @@ export default async function Overview({ params, searchParams }: { params: Promi
     <>
       <div className="ahead"><h2>{t("ad_over")}</h2></div>
       {pwChanged && <div className="note ok">{t("pw_changed")}</div>}
-      <div className="kpis">
+      <div className="kpis kpis-over">
         <div className="kpi hot"><b>{newCount}</b><span>{t("kpi_new")}</span></div>
         <div className="kpi"><b>{appCount}</b><span>{t("kpi_apps")}</span></div>
         <div className="kpi"><b>{stuCount}</b><span>{t("kpi_stu")}</span></div>
         <div className="kpi"><b>{totals.length}</b><span>{t("kpi_att")}</span></div>
         <div className="kpi"><b>{avg}</b><span>{t("kpi_avg")}</span></div>
         <Link className={`kpi kpi-link${toReview ? " hot" : ""}`} href={`/${locale}/admin/payments?s=REVIEW`}><b>{toReview}</b><span>{t("pay_review_q")}</span></Link>
-        <Link className="kpi kpi-link" href={`/${locale}/admin/payments?s=PAID`}><b>{money(monthPaid._sum.amount ?? 0, locale).replace(` ${t("cur")}`, "")}</b><span>{t("pay_month_sum")}</span></Link>
+        <Link className="kpi kpi-link kpi-wide" href={`/${locale}/admin/payments?s=PAID`}><b>{money(monthPaid._sum.amount ?? 0, locale).replace(` ${t("cur")}`, "")}</b><span>{t("pay_month_sum")}</span></Link>
       </div>
       <div className="two">
         <section className="panel">

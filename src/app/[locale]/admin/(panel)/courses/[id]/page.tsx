@@ -34,7 +34,7 @@ export default async function CourseEdit({ params, searchParams }: { params: Pro
   return (
     <>
       <div className="ahead"><h2>{c.id ? L(name, locale) || t("edit") : t("add_course")}</h2></div>
-      <div className="lead-box"><p>{t("co_lead")}</p></div>
+      <div className="lead-box"><p>{t("ad_co_lead")}</p></div>
       {(await searchParams).err && <div className="note">{t("err_name")}</div>}
       <form className="panel" action={saveCourse}>
         <input type="hidden" name="locale" value={locale} />

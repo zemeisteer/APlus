@@ -16,7 +16,7 @@ export default async function Courses({ params, searchParams }: { params: Promis
         <h2>{t("ad_courses")}</h2>
         <Link className="btn sm" href={`/${locale}/admin/courses/new`}>{t("add_course")}</Link>
       </div>
-      <div className="lead-box"><p>{t("co_lead")}</p></div>
+      <div className="lead-box"><p>{t("ad_co_lead")}</p></div>
       <SavedNote show={!!(await searchParams).saved} locale={locale} />
       <div className="tbl-wrap">
         <table>

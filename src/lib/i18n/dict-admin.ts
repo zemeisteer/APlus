@@ -158,7 +158,7 @@ export const ADMIN_DICT = {
   grp_legacy: ["Eski jadval matni: {0}", "Old timetable text: {0}", "Старый текст расписания: {0}"],
   grp_course_hint: ["Narx va davomiylik kursdan olinadi.", "Price and length come from the course.", "Цена и срок берутся из курса."],
   /* courses */
-  co_lead: ["Kurs — o‘quv dasturi: nomi, narxi, davomiyligi va maqsad bali (masalan, “SAT Math”, 3 oy). Kurs saytda ko‘rinadi. Bir kurs bo‘yicha bir nechta guruh ochish mumkin.", "A course is a programme: a name, a price, a length and a target score (e.g. “SAT Math”, 3 months). Courses are shown on the site. One course can run in several groups.", "Курс — учебная программа: название, цена, срок и целевой балл (например, «SAT Math», 3 месяца). Курсы видны на сайте. По одному курсу может идти несколько групп."],
+  ad_co_lead: ["Kurs — o‘quv dasturi: nomi, narxi, davomiyligi va maqsad bali (masalan, “SAT Math”, 3 oy). Kurs saytda ko‘rinadi. Bir kurs bo‘yicha bir nechta guruh ochish mumkin.", "A course is a programme: a name, a price, a length and a target score (e.g. “SAT Math”, 3 months). Courses are shown on the site. One course can run in several groups.", "Курс — учебная программа: название, цена, срок и целевой балл (например, «SAT Math», 3 месяца). Курсы видны на сайте. По одному курсу может идти несколько групп."],
   co_groups_h: ["Shu kurs guruhlari", "Groups of this course", "Группы этого курса"],
   co_groups_none: ["Bu kurs bo‘yicha hali guruh yo‘q.", "No groups run this course yet.", "По этому курсу пока нет групп."],
   co_new_group: ["Shu kurs uchun guruh ochish", "Open a group for this course", "Открыть группу по курсу"],
